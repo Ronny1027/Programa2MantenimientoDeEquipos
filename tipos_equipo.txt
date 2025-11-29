@@ -1,0 +1,15 @@
+Banda transportadora
+Aire acondicionado
+Impresora
+Máquina Soldadora
+Compresor de aire
+Sistema de ventilación
+Bomba hidráulica
+Generador eléctrico
+Torre de enfriamiento
+Sistema de filtración
+Equipo de computo
+Servidor
+Switch de red
+Router
+UPS

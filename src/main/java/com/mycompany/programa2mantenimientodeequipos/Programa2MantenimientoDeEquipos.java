@@ -1,0 +1,2731 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ */
+
+package com.mycompany.programa2mantenimientodeequipos;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.io.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.text.SimpleDateFormat;
+import java.text.ParseException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
+
+
+/**
+ *
+ * @author ronni
+ */
+public class Programa2MantenimientoDeEquipos {
+    
+    //Listas usadas en el programa
+    private final String ARCHIVO_TIPOS = "tipos_equipo.txt";
+    private List<Equipos> equipos = new ArrayList<>();
+    private List<String> tiposEquipo = new ArrayList<>();
+    private List<Tareas> listaTareas = new ArrayList<>();
+    private List<Fallas> listaFallas = new ArrayList<>();
+    private List<Fases> listaFases = new ArrayList<>();
+    private List<OrdenesTrabajoPreventivo> listaOrdenesPreventivo = new ArrayList<>();
+    
+    private DefaultListModel<Tareas> modeloTareasSeleccionadas;
+    private JList<Tareas> listaTareasSeleccionadas;
+    private JScrollPane scrollTareas;
+    
+    private DefaultListModel<FallasObservadas> modeloFallasObservadas;
+    private JList<FallasObservadas> listaFallasObservadas;
+    private JScrollPane scrollFallasObservadas;
+    
+    //Apartado de archivos
+    /*
+    Seccion de equipos. Guardar y cargar
+    */
+    private void guardarEquipos() {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("equipos.dat"))) {
+            oos.writeObject(equipos);
+        } catch (IOException e) {
+            System.err.println("Error guardando equipos: " + e.getMessage());
+        }
+    }
+
+    private void cargarEquipos() {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("equipos.dat"))) {
+            equipos = (List<Equipos>) ois.readObject();
+        } catch (FileNotFoundException e) {
+            System.out.println("Archivo de equipos no encontrado, se creará uno nuevo");
+        } catch (IOException | ClassNotFoundException e) {
+            System.err.println("Error cargando equipos: " + e.getMessage());
+        }
+    }
+    /*
+    Seccion de tareas. Guardar y cargar
+    */
+    private void guardarTareas() {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("tareas.dat"))) {
+            oos.writeObject(listaTareas);
+        } catch (IOException e) {
+            System.err.println("Error guardando tareas: " + e.getMessage());
+        }
+        }
+
+    private void cargarTareas() {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("tareas.dat"))) {
+            listaTareas = (List<Tareas>) ois.readObject();
+        } catch (FileNotFoundException e) {
+            System.out.println("Archivo de tareas no encontrado, se creará uno nuevo");
+        } catch (IOException | ClassNotFoundException e) {
+            System.err.println("Error cargando tareas: " + e.getMessage());
+        }
+    }
+    /*
+    Seccion de fallas. Guardar y cargar
+    */
+    private void guardarFallas() {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("fallas.dat"))) {
+            oos.writeObject(listaFallas);
+        } catch (IOException e) {
+            System.err.println("Error guardando fallas: " + e.getMessage());
+        }
+    }
+
+    private void cargarFallas() {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("fallas.dat"))) {
+            listaFallas = (List<Fallas>) ois.readObject();
+        } catch (FileNotFoundException e) {
+            System.out.println("Archivo de fallas no encontrado, se creará uno nuevo");
+        } catch (IOException | ClassNotFoundException e) {
+            System.err.println("Error cargando fallas: " + e.getMessage());
+        }
+    }
+    /*
+    Seccion de fases. Guardar y cargar
+    */
+    private void guardarFases() {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("fases.dat"))) {
+            oos.writeObject(listaFases);
+        } catch (IOException e) {
+            System.err.println("Error guardando fases: " + e.getMessage());
+        }
+        }
+
+    private void cargarFases() {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("fases.dat"))) {
+            listaFases = (List<Fases>) ois.readObject();
+        } catch (FileNotFoundException e) {
+            System.out.println("Archivo de fases no encontrado, se creará uno nuevo");
+        } catch (IOException | ClassNotFoundException e) {
+            System.err.println("Error cargando fases: " + e.getMessage());
+        }
+    }
+    /*
+    Seccion de Ordenes de Mantenimiento Preventivo. Guardar y cargar
+    */
+    private void guardarOrdenesPreventivo() {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("ordenes_preventivo.dat"))) {
+            oos.writeObject(listaOrdenesPreventivo);
+        } catch (IOException e) {
+            System.err.println("Error guardando órdenes preventivo: " + e.getMessage());
+        }
+    }
+
+    private void cargarOrdenesPreventivo() {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("ordenes_preventivo.dat"))) {
+            listaOrdenesPreventivo = (List<OrdenesTrabajoPreventivo>) ois.readObject();
+        } catch (FileNotFoundException e) {
+            System.out.println("Archivo de órdenes preventivo no encontrado, se creará uno nuevo");
+        } catch (IOException | ClassNotFoundException e) {
+            System.err.println("Error cargando órdenes preventivo: " + e.getMessage());
+        }
+    }
+    //Estas dos variables son usadas para obtener el ultimo id de forma que se le pueda
+    //asignar un id al siguiente equipo.
+    private int ultimoId = 0;
+    private final String ARCHIVO_CONTADOR = "ultimo_id.txt";
+    /*
+    Función para cargar los tipos de equipo del archivo.
+    Se encarga simplemente de cargar la información e incluir el tipo de equipo 
+    en la lista.
+    */
+    private void cargarTiposEquipo() {
+        tiposEquipo.clear();
+        try (BufferedReader reader = new BufferedReader(new FileReader(ARCHIVO_TIPOS))) {
+            String linea;
+            while ((linea = reader.readLine()) != null) {
+                if (!linea.trim().isEmpty()) {
+                    tiposEquipo.add(linea.trim());
+                }
+            }
+            
+        } catch (IOException e) {
+            System.err.println("Error al cargar tipos de equipo: " + e.getMessage());
+        }
+    }
+    /*
+    Función para cargar el ultimo ID, este ID estara en un archivo de forma que se pueda
+    determinar el proximo ID.
+    */
+    public  void cargarUltimoId() {
+    File archivo = new File(ARCHIVO_CONTADOR);
+    
+    if (archivo.exists()) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(archivo))) {
+            String linea = reader.readLine();
+            if (linea != null) {
+                ultimoId = Integer.parseInt(linea.trim());
+            }
+        } catch (IOException | NumberFormatException e) {
+            System.err.println("Error al cargar el último ID: " + e.getMessage());
+            ultimoId = 0; // Empezar desde 0 si hay error
+        }
+    }
+    }
+    /*
+    Función para poder obtener el proximo id
+    Le suma 1 al ID obtenido del archivo, este ID es el ultimo por lo que se avanzara consecutivamente.
+    */
+    public int obtenerProximoId() {
+        return ultimoId + 1;
+    }
+    /*
+    Función que se llama al registrar un equipo
+    Si se registra exitosamente entonces se aumenta en 1 el proximo ID.
+    */
+    public void confirmarIdUtilizado() {
+    ultimoId++; //Incrementa el ID para usarlo despues
+    guardarUltimoId(); // Se guarda el nuevo ID.
+    }
+    /*
+    Función que guarda el ultimo id basado en el registro que se hizo
+    Con esta función el id seguira cambiando.
+    */
+    private void guardarUltimoId() {
+        try (PrintWriter writer = new PrintWriter(new FileWriter(ARCHIVO_CONTADOR))) {
+            writer.println(ultimoId);
+        } catch (IOException e) {
+            System.err.println("Error al guardar el último ID: " + e.getMessage());
+        }
+    }
+    //Lista de equipos para guardar la información.
+    
+    /*
+    Función para poder seleccionar un valor en el combo box
+    Esta función es usada en las funciones de consultar para poder mostrar la opción de cierto 
+    combo box elejido.
+    */
+    private void seleccionarEnComboBox(JComboBox<String> comboBox, String valor) {
+    if (valor == null) return;
+    
+    
+    comboBox.setSelectedItem(valor);
+    
+    
+    if (comboBox.getSelectedItem() == null || !comboBox.getSelectedItem().equals(valor)) {
+        for (int i = 0; i < comboBox.getItemCount(); i++) {
+            if (comboBox.getItemAt(i).equalsIgnoreCase(valor)) {
+                comboBox.setSelectedIndex(i);
+                break;
+            }
+        }
+    }
+    }
+    /*
+    Función para limpiar los campos, esto se usara en ciertas funciones
+    para mejorar el como se ve la interfaz.
+    */
+    private void limpiarCampos(JTextField txtIdent, JTextField txtDesc, JComboBox<String> comboTipoEquipo,
+                              JTextField txtUbi, JTextField txtFabricante, JTextField txtSerie,
+                              JTextField txtFechaAdq, JTextField txtFechaPues, JTextField txtMeses,
+                              JComboBox<String> comboEstado, JTextField txtCosto, JTextField txtEspeci,  
+                              JTextField txtInfoGarant, JTextField txtEquiPrinci) {
+    txtIdent.setText("");
+    txtDesc.setText("");
+    txtUbi.setText("");
+    txtFabricante.setText("");
+    txtSerie.setText("");
+    txtFechaAdq.setText("");
+    txtFechaPues.setText("");
+    txtMeses.setText("");
+    txtCosto.setText("");
+    txtEspeci.setText("");
+    txtInfoGarant.setText("");
+    txtEquiPrinci.setText("");
+    comboTipoEquipo.setSelectedIndex(0);
+    comboEstado.setSelectedIndex(0);
+    }
+    private void limpiarCamposTarea(JTextField txtNumTare, JTextField txtDesc){
+    txtNumTare.setText("");
+    txtDesc.setText("");
+    }
+    /*
+    Función para limpiar los campos de la fase.
+    */
+    private void limpiarCamposFase(JTextField txtIdent, JTextField txtMediFre,
+            JComboBox<String> comboTipoFre,JTextField txtCiclos, JTextField txtPartes, 
+            JTextField txtHerra,JTextField txtPerso,JTextField txtHoras){
+        
+    txtIdent.setText("");
+    txtMediFre.setText("");
+    txtCiclos.setText("");
+    txtPartes.setText("");
+    txtHerra.setText("");
+    txtPerso.setText("");
+    txtHoras.setText("");
+    comboTipoFre.setSelectedIndex(0);
+    }
+    /**
+    * Función que valida si un string es un número entero válido.
+    */
+    private boolean esNumero(String str) {
+    if (str == null || str.trim().isEmpty()) {
+        return false;
+    }
+    try {
+        Integer.parseInt(str.trim());  // ✅ Acepta enteros
+        return true;
+    } catch (NumberFormatException e) {
+        return false;
+    }
+    }
+    /*
+    Función para validar si un número es un número decimal.
+    */
+    private boolean esNumeroDecimal(String str) {
+    if (str == null || str.trim().isEmpty()) {
+        return false;
+    }
+    
+    String texto = str.trim();
+    
+    // Validar formato básico antes de intentar parsear
+    if (!texto.matches("-?\\d+([,.]\\d+)?")) {
+        return false;
+    }
+    
+    try {
+        String numeroNormalizado = texto.replace(',', '.');
+        Double.parseDouble(numeroNormalizado);
+        return true;
+    } catch (NumberFormatException e) {
+        return false;
+    }
+}
+    /*
+    Función para validar si la fecha dada es valida.
+    */
+    private boolean esFechaValida(String fecha) {
+    try {
+        LocalDate.parse(fecha); // Formato esperado: yyyy-MM-dd
+        return true;
+    } catch (Exception e) {
+        return false;
+    }
+    }
+    /*
+    Función para registrar los equipos.
+    Hace validaciones adicionales y finalmente guarda genera un nuevo objeto y lo almacena en la lista.
+    */
+    private void registrarEquipos(JTextField txtIdent, JTextField txtDesc, JComboBox<String> comboTipoEquipo,
+                              JTextField txtUbi, JTextField txtFabricante, JTextField txtSerie,
+                              JTextField txtFechaAdq, JTextField txtFechaPues, JTextField txtMeses,
+                              JComboBox<String> comboEstado, JTextField txtCosto, JTextField txtEspeci,  
+                              JTextField txtInfoGarant,JTextField txtEquiPrinci) {
+    //Primero se valida que el ID sea correcto.
+    int idCorrecto = obtenerProximoId();
+    String idIngresado = txtIdent.getText().trim();
+    if (!idIngresado.equals(String.valueOf(idCorrecto))) {
+        JOptionPane.showMessageDialog(null, 
+            "El ID debe ser: " + idCorrecto, 
+            "Error de ID", 
+            JOptionPane.ERROR_MESSAGE);
+        return; 
+    }
+    //Se obtiene los valores de los combo box
+    String tipoEquipo = (String) comboTipoEquipo.getSelectedItem();
+    String estado = (String) comboEstado.getSelectedItem();
+    //Se verifica que los campos meses y costo esten bien antes de pasarlos a int.
+    if (txtMeses.getText().trim().isEmpty()) {
+        JOptionPane.showMessageDialog(null, 
+            "Por favor digite los meses de vida util", 
+            "Error", 
+            JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (txtCosto.getText().trim().isEmpty()) {
+        JOptionPane.showMessageDialog(null, 
+            "Por favor digite el costo inicial", 
+            "Error", 
+            JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Se valida que los campos sean números.
+    if (!esNumero(txtMeses.getText().trim())) {
+        JOptionPane.showMessageDialog(null, "Los meses de vida útil deben ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(txtCosto.getText().trim())) {
+        JOptionPane.showMessageDialog(null, "El costo inicial debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int ident = Integer.parseInt(txtIdent.getText().trim());
+    //Se valida el equipo principal(relacion entre equipos)
+    int equipoPrin = 0;//Valor inicial y que tendra si no hay equipos principales.
+    String equipoPrinStr = txtEquiPrinci.getText().trim();
+    //Si esta vacio no hace falta hacer nada
+    if (!equipoPrinStr.isEmpty()) {
+        //Se valida que si sea un número
+        if (!esNumero(equipoPrinStr)) {
+            JOptionPane.showMessageDialog(null, "El equipo princial debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        //Se valida que no sea el mismo ID
+        equipoPrin = Integer.parseInt(equipoPrinStr);
+        if (equipoPrin == ident) {
+                JOptionPane.showMessageDialog(null, 
+                    "Un equipo no puede ser principal de sí mismo", 
+                    "Error", 
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        //Se valida que el ID si este en la lista.
+        boolean existeEquipo = false;
+        for (Equipos eq : equipos) {
+                if (eq.getIdentificacion() == equipoPrin) {
+                    existeEquipo= true;
+                    break;
+                }
+            }
+        if (!existeEquipo) {
+                JOptionPane.showMessageDialog(null, 
+                    "No existe un equipo con ID: " + equipoPrin + " para asignar como equipo principal", 
+                    "Error", 
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+    }
+
+    //Se pasan los strings a int para la clase.
+    int meses = Integer.parseInt(txtMeses.getText().trim());
+    int costo = Integer.parseInt(txtCosto.getText().trim());
+    
+    //Paso de text box a date y validación de fechas(formato).
+    String fechaAdq = txtFechaAdq.getText().trim();
+    String fechaPues = txtFechaPues.getText().trim();
+    
+    Date fechaAdqui;
+    Date fechaPuesta;
+    
+    try {
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+        sdf.setLenient(false);
+        fechaAdqui = sdf.parse(fechaAdq);
+        fechaPuesta = sdf.parse(fechaPues);
+        }
+     
+    catch (ParseException e) {
+        JOptionPane.showMessageDialog(null, 
+            "Formato de fecha inválido. Use dd/MM/yyyy", 
+            "Error", 
+            JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+
+    Equipos nuevoEquipo = new Equipos(
+        ident,                          
+        txtDesc.getText().trim(),       
+        tipoEquipo,                     
+        txtUbi.getText().trim(),        
+        txtFabricante.getText().trim(), 
+        txtSerie.getText().trim(),      
+        fechaAdqui,                     
+        fechaPuesta,                     
+        meses,                          
+        estado,                         
+        costo,                          
+        txtEspeci.getText().trim(),     
+        txtInfoGarant.getText().trim(), 
+        equipoPrin                             
+    );
+    //Se hacen las validaciones finales.
+    List<String> errores = nuevoEquipo.validarEquipoCompleto();
+        if (!errores.isEmpty()) {
+            String mensajeError = String.join("\n", errores);
+            JOptionPane.showMessageDialog(null, mensajeError);
+            return;
+        }
+    equipos.add(nuevoEquipo);
+    guardarEquipos();
+    confirmarIdUtilizado();//Como el id se uso entonces este aumenta para el proximo equipo.
+    limpiarCampos(txtIdent, txtDesc, comboTipoEquipo, txtUbi, txtFabricante, 
+                              txtSerie,txtFechaAdq, txtFechaPues, txtMeses,
+                              comboEstado, txtCosto, txtEspeci, txtInfoGarant, txtEquiPrinci);
+    }
+    /*
+    Función para registrar los equipos.
+    Hace validaciones adicionales y finalmente guarda genera un nuevo objeto y lo almacena en la lista.
+    */
+    private void consultarEquipos(JTextField txtIdent, JTextField txtDesc, JComboBox<String> comboTipoEquipo,
+                              JTextField txtUbi, JTextField txtFabricante, JTextField txtSerie,
+                              JTextField txtFechaAdq, JTextField txtFechaPues, JTextField txtMeses,
+                              JComboBox<String> comboEstado, JTextField txtCosto, JTextField txtEspeci,  
+                              JTextField txtInfoGarant, JTextField txtEquiPrinci) {
+    //Primero validamos que el se haya ingresado un ID
+    String idIngresado = txtIdent.getText().trim();
+    if (idIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una identificación de equipo","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int ident = Integer.parseInt(txtIdent.getText().trim());
+    
+    for (Equipos equipo : equipos) {
+        if (equipo.getIdentificacion() == ident) {
+            // Campos de texto
+            txtDesc.setText(equipo.getDescripcion());
+            txtUbi.setText(equipo.getUbicacion());
+            txtFabricante.setText(equipo.getFabricante());
+            txtSerie.setText(equipo.getSerie());
+            txtMeses.setText(String.valueOf(equipo.getMesesVida()));
+            txtCosto.setText(String.valueOf(equipo.getCostoIni()));
+            txtEspeci.setText(equipo.getEspeciTecni());
+            txtInfoGarant.setText(equipo.getInfoGaran());
+            txtEquiPrinci.setText(String.valueOf(equipo.getEquipoPrin()));
+            
+            // Fechas (convertir Date a String)
+            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+            if (equipo.getFechaAdqui() != null) {
+                txtFechaAdq.setText(sdf.format(equipo.getFechaAdqui()));
+            }
+            if (equipo.getFechaServi() != null) {
+                txtFechaPues.setText(sdf.format(equipo.getFechaServi()));
+            }
+            // Poner los valores seleccionados en los ComboBox.
+            seleccionarEnComboBox(comboTipoEquipo, equipo.getTipoEquipo());
+            seleccionarEnComboBox(comboEstado, equipo.getEstadoEquipo());
+            
+            return;
+        }
+        
+    }
+    //Si no hay ningun equipo registrado con esa identificación se devuelve un mensaje.
+    JOptionPane.showMessageDialog(null, "No hay ningun equipo registrado con esa identificacion","Error", JOptionPane.ERROR_MESSAGE);
+    }
+    /*
+    Función para modificar la información de un equipo registrado.
+    */
+    private void modificarEquipos(JTextField txtIdent, JTextField txtDesc, JComboBox<String> comboTipoEquipo,
+                              JTextField txtUbi, JTextField txtFabricante, JTextField txtSerie,
+                              JTextField txtFechaAdq, JTextField txtFechaPues, JTextField txtMeses,
+                              JComboBox<String> comboEstado, JTextField txtCosto, JTextField txtEspeci,  
+                              JTextField txtInfoGarant,JTextField txtEquiPrinci) {
+    String idIngresado = txtIdent.getText().trim();
+    if (idIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una identificación de equipo","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int ident = Integer.parseInt(txtIdent.getText().trim());
+    boolean encontrado = false;
+    //Primero se eliminan los datos actuales de ese equipo.
+    for (Equipos equipo : equipos) {
+        if (equipo.getIdentificacion() == ident) {
+            equipos.remove(equipo);
+            encontrado = true;
+            break;
+        }
+    }
+    if(!encontrado){
+        JOptionPane.showMessageDialog(null, "No hay ningun equipo registrado con esa identificacion","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }    
+    
+    //Se obtiene los valores de los combo box
+    String tipoEquipo = (String) comboTipoEquipo.getSelectedItem();
+    String estado = (String) comboEstado.getSelectedItem();
+    //Se verifica que los campos meses y costo esten bien antes de pasarlos a int.
+    if (txtMeses.getText().trim().isEmpty()) {
+        JOptionPane.showMessageDialog(null, 
+            "Por favor digite los meses de vida util", 
+            "Error", 
+            JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (txtCosto.getText().trim().isEmpty()) {
+        JOptionPane.showMessageDialog(null, 
+            "Por favor digite el costo inicial", 
+            "Error", 
+            JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    
+    //Se valida que los campos sean números.
+    if (!esNumero(txtMeses.getText().trim())) {
+        JOptionPane.showMessageDialog(null, "Los meses de vida útil deben ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(txtCosto.getText().trim())) {
+        JOptionPane.showMessageDialog(null, "El costo inicial debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Se pasan los strings a int para la clase.
+    int meses = Integer.parseInt(txtMeses.getText().trim());
+    int costo = Integer.parseInt(txtCosto.getText().trim());
+    
+    //Paso de text box a date y validación de fechas(formato).
+    String fechaAdq = txtFechaAdq.getText().trim();
+    String fechaPues = txtFechaPues.getText().trim();
+    
+    Date fechaAdqui;
+    Date fechaPuesta;
+    
+    try {
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+        sdf.setLenient(false);
+        fechaAdqui = sdf.parse(fechaAdq);
+        fechaPuesta = sdf.parse(fechaPues);
+        }
+     
+    catch (ParseException e) {
+        JOptionPane.showMessageDialog(null, 
+            "Formato de fecha inválido. Use dd/MM/yyyy", 
+            "Error", 
+            JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Se valida el equipo principal(relacion entre equipos)
+    int equipoPrin = 0;//Valor inicial y que tendra si no hay equipos principales.
+    String equipoPrinStr = txtEquiPrinci.getText().trim();
+    //Si esta vacio no hace falta hacer nada
+    if (!equipoPrinStr.isEmpty()) {
+        //Se valida que si sea un número
+        if (!esNumero(equipoPrinStr)) {
+            JOptionPane.showMessageDialog(null, "El equipo princial debe ser un número válido","Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        //Se valida que no sea el mismo ID
+        equipoPrin = Integer.parseInt(equipoPrinStr);
+        if (equipoPrin == ident) {
+                JOptionPane.showMessageDialog(null, 
+                    "Un equipo no puede ser principal de sí mismo", 
+                    "Error", 
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        //Se valida que el ID si este en la lista.
+        boolean existeEquipo = false;
+        for (Equipos eq : equipos) {
+                if (eq.getIdentificacion() == equipoPrin) {
+                    existeEquipo= true;
+                    break;
+                }
+            }
+        if (!existeEquipo) {
+                JOptionPane.showMessageDialog(null, 
+                    "No existe un equipo con ID: " + equipoPrin + " para asignar como equipo principal", 
+                    "Error", 
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+    }
+    Equipos nuevoEquipo = new Equipos(
+        ident,                          
+        txtDesc.getText().trim(),       
+        tipoEquipo,                     
+        txtUbi.getText().trim(),        
+        txtFabricante.getText().trim(), 
+        txtSerie.getText().trim(),      
+        fechaAdqui,                     
+        fechaPuesta,                     
+        meses,                          
+        estado,                         
+        costo,                          
+        txtEspeci.getText().trim(),     
+        txtInfoGarant.getText().trim(), 
+        equipoPrin                            
+    );
+    //Se hacen las validaciones finales.
+    List<String> errores = nuevoEquipo.validarEquipoCompleto();
+        if (!errores.isEmpty()) {
+            String mensajeError = String.join("\n", errores);
+            JOptionPane.showMessageDialog(null, mensajeError);
+            return;
+        }
+    equipos.add(nuevoEquipo);
+    guardarEquipos();
+    limpiarCampos(txtIdent, txtDesc, comboTipoEquipo, txtUbi, txtFabricante, 
+                              txtSerie,txtFechaAdq, txtFechaPues, txtMeses,
+                              comboEstado, txtCosto, txtEspeci, txtInfoGarant,txtEquiPrinci);
+    }
+    /*
+    Función para eliminar la información de un equipo.
+    */
+    private void eliminarEquipos(JTextField txtIdent, JTextField txtDesc, JComboBox<String> comboTipoEquipo,
+                              JTextField txtUbi, JTextField txtFabricante, JTextField txtSerie,
+                              JTextField txtFechaAdq, JTextField txtFechaPues, JTextField txtMeses,
+                              JComboBox<String> comboEstado, JTextField txtCosto, JTextField txtEspeci,  
+                              JTextField txtInfoGarant, JTextField txtEquiPrinci) {
+    String idIngresado = txtIdent.getText().trim();
+    if (idIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una identificación de equipo","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int ident = Integer.parseInt(txtIdent.getText().trim());
+    boolean tieneFases = false;
+    for (Fases fase : listaFases) {
+        if (fase.getEquipo().getIdentificacion() == ident) {
+            tieneFases = true; // Tiene al menos una fase asociada
+        }
+    }
+    if (tieneFases) {
+        JOptionPane.showMessageDialog(null, 
+            "No se puede eliminar el equipo porque tiene fases de mantenimiento asociadas.\n" +
+            "Primero debe eliminar todas las fases del equipo antes de eliminarlo.",
+            "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    for (Equipos equipo : equipos) {
+        if (equipo.getIdentificacion() == ident) {
+            equipos.remove(equipo);
+            guardarEquipos();
+            limpiarCampos(txtIdent, txtDesc, comboTipoEquipo, txtUbi, txtFabricante, 
+                              txtSerie,txtFechaAdq, txtFechaPues, txtMeses,
+                              comboEstado, txtCosto, txtEspeci, txtInfoGarant, txtEquiPrinci);
+            return;
+        }
+    }
+    //En caso de que no se encuentre ninguna identificación.
+    JOptionPane.showMessageDialog(null, "No hay ningun equipo registrado con esa identificacion","Error", JOptionPane.ERROR_MESSAGE);
+    }
+    /*
+    Función para mostrar la ventana del CRUD de equipos, desde aqui se llaman las operaciones del
+    CRUD y ademas se puede mostrar una ventana para asignar equipos a otros equipos.
+    */
+    private void registroEquipos() {
+        
+        int proximoId = obtenerProximoId();
+        // Crear nueva ventana
+        JFrame ventanaEquipos = new JFrame("Registro de equipos");
+        ventanaEquipos.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        ventanaEquipos.setSize(500, 650);
+        ventanaEquipos.setLocationRelativeTo(null);
+        
+        // Se agrega el label de titulo
+        JLabel label = new JLabel("Registro de los equipos", JLabel.CENTER);
+        label.setFont(new Font("Arial", Font.BOLD, 14));
+        ventanaEquipos.add(label, BorderLayout.NORTH);
+        
+        //Se agrega el panel central para poder poner toda la información.
+        JPanel panelCentral = new JPanel();
+        panelCentral.setLayout(new BoxLayout(panelCentral, BoxLayout.Y_AXIS));
+        
+        //Seccion de los labels y textbox de cada elemento del CRUD
+        //Identificación
+        JLabel label1 = new JLabel("Identificación del equipo");
+        label1.setFont(new Font("Arial", Font.BOLD, 14));
+        label1.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtIdent = new JTextField(20);
+        txtIdent.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtIdent.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtIdent.setText(String.valueOf(proximoId)); 
+        //Descripción del equipo
+        JLabel label2 = new JLabel("Descripción del equipo");
+        label2.setFont(new Font("Arial", Font.BOLD, 14));
+        label2.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtDesc = new JTextField(20);
+        txtDesc.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtDesc.setAlignmentX(Component.CENTER_ALIGNMENT);
+        //Tipo de equipo
+        JLabel label3 = new JLabel("Tipo de equipo");
+        label3.setFont(new Font("Arial", Font.BOLD, 14));
+        label3.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        String[] tiposArray = tiposEquipo.toArray(new String[0]);
+        JComboBox<String> comboTipoEquipo = new JComboBox<>(tiposArray);
+        comboTipoEquipo.setMaximumSize(new Dimension(200, 25));
+        comboTipoEquipo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        //Ubicación física donde se encuentra el equipo 
+        JLabel label4 = new JLabel("Ubicación física donde se encuentra el equipo ");
+        label4.setFont(new Font("Arial", Font.BOLD, 14));
+        label4.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtUbi = new JTextField(20);
+        txtUbi.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtUbi.setAlignmentX(Component.CENTER_ALIGNMENT);
+        //Fabricante
+        JLabel label5 = new JLabel("Fabricante");
+        label5.setFont(new Font("Arial", Font.BOLD, 14));
+        label5.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtFabricante = new JTextField(20);
+        txtFabricante.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtFabricante.setAlignmentX(Component.CENTER_ALIGNMENT);
+        //Serie
+        JLabel label6 = new JLabel("Serie");
+        label6.setFont(new Font("Arial", Font.BOLD, 14));
+        label6.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtSerie = new JTextField(20);
+        txtSerie.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtSerie.setAlignmentX(Component.CENTER_ALIGNMENT);
+        //Fecha de adquisición
+        JLabel label7 = new JLabel("Fecha de adquisición");
+        label7.setFont(new Font("Arial", Font.BOLD, 14));
+        label7.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtFechaAdq = new JTextField(20);
+        txtFechaAdq.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtFechaAdq.setAlignmentX(Component.CENTER_ALIGNMENT);
+        //Fecha de puesta en servicio
+        JLabel label8 = new JLabel("Fecha de puesta en servicio");
+        label8.setFont(new Font("Arial", Font.BOLD, 14));
+        label8.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtFechaPues = new JTextField(20);
+        txtFechaPues.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtFechaPues.setAlignmentX(Component.CENTER_ALIGNMENT);
+        //Meses de vida útil
+        JLabel label9 = new JLabel("Meses de vida útil");
+        label9.setFont(new Font("Arial", Font.BOLD, 14));
+        label9.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtMeses = new JTextField(20);
+        txtMeses.setMaximumSize(new Dimension(200, 25));
+        txtMeses.setAlignmentX(Component.CENTER_ALIGNMENT);
+        //Estado del equipo
+        JLabel label10 = new JLabel("Estado del equipo");
+        label10.setFont(new Font("Arial", Font.BOLD, 14));
+        label10.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        String[] estados = {"1.FUNCIONANDO","2. EN MANTENIMIENTO PREVENTIVO",
+            "3. EN MANTENIMIENTO CORRECTIVO", "4. FUERA DE SERVICIO",
+            "5. DESECHADO"};
+        JComboBox<String> comboEstado= new JComboBox<>(estados);
+        comboEstado.setMaximumSize(new Dimension(200, 25));
+        comboEstado.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Costo inicial
+        JLabel label11 = new JLabel("Costo inicial");
+        label11.setFont(new Font("Arial", Font.BOLD, 14));
+        label11.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtCosto = new JTextField(20);
+        txtCosto.setMaximumSize(new Dimension(200, 25));
+        txtCosto.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Especificaciones técnicas
+        JLabel label12 = new JLabel("Especificaciones técnicas(Opcional)");
+        label12.setFont(new Font("Arial", Font.BOLD, 14));
+        label12.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtEspeci = new JTextField(20);
+        txtEspeci.setMaximumSize(new Dimension(200, 25));
+        txtEspeci.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Información de garantía
+        JLabel label13 = new JLabel("Información de garantía (Opcional)");
+        label13.setFont(new Font("Arial", Font.BOLD, 14));
+        label13.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtInfoGarant = new JTextField(20);
+        txtInfoGarant.setMaximumSize(new Dimension(200, 25));
+        txtInfoGarant.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Equipo principal
+        JLabel label14 = new JLabel("Equipo principal");
+        label14.setFont(new Font("Arial", Font.BOLD, 14));
+        label14.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtEquiPrinci = new JTextField(20);
+        txtEquiPrinci.setMaximumSize(new Dimension(200, 25));
+        txtEquiPrinci.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Se agregan todos los elementos al panel central
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label1);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtIdent);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label2);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtDesc);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label3);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(comboTipoEquipo);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label4);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtUbi);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label5);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtFabricante);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label6);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtSerie);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label7);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtFechaAdq);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label8);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtFechaPues);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label9);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtMeses);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label10);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(comboEstado);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label11);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtCosto);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label12);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtEspeci);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label13);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtInfoGarant);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label14);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtEquiPrinci);
+        
+        // Panel ahora para los botones
+        JPanel panelBotones = new JPanel();
+        panelBotones.setLayout(new BoxLayout(panelBotones, BoxLayout.Y_AXIS));
+        
+        JButton btnRegistrar = new JButton("Registrar");
+        btnRegistrar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            registrarEquipos(txtIdent, txtDesc, comboTipoEquipo, txtUbi, txtFabricante, 
+                              txtSerie,txtFechaAdq, txtFechaPues, txtMeses,
+                              comboEstado, txtCosto, txtEspeci, txtInfoGarant,txtEquiPrinci);                             
+        }});
+        JButton btnModificar = new JButton("Modificar");
+        btnModificar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            modificarEquipos(txtIdent, txtDesc, comboTipoEquipo, txtUbi, txtFabricante, 
+                              txtSerie,txtFechaAdq, txtFechaPues, txtMeses,
+                              comboEstado, txtCosto, txtEspeci, txtInfoGarant, txtEquiPrinci);                             
+        }});
+        JButton btnEliminar = new JButton("Eliminar");
+        btnEliminar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            eliminarEquipos(txtIdent, txtDesc, comboTipoEquipo, txtUbi, txtFabricante, 
+                              txtSerie,txtFechaAdq, txtFechaPues, txtMeses,
+                              comboEstado, txtCosto, txtEspeci, txtInfoGarant, txtEquiPrinci);                             
+        }});
+        JButton btnConsultar = new JButton("Consultar");
+        btnConsultar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            consultarEquipos(txtIdent, txtDesc, comboTipoEquipo, txtUbi, txtFabricante, 
+                              txtSerie,txtFechaAdq, txtFechaPues, txtMeses,
+                              comboEstado, txtCosto, txtEspeci, txtInfoGarant, txtEquiPrinci);                
+        }});
+        
+        JButton btnVolver = new JButton("Volver");
+        btnVolver.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            ventanaEquipos.dispose();
+            ventanaPrinci(); 
+        }
+        });
+        
+        // Primera fila de botones 
+        JPanel panelFila1 = new JPanel();
+        panelFila1.setLayout(new FlowLayout());
+        panelFila1.add(btnRegistrar);
+        panelFila1.add(Box.createHorizontalStrut(20)); // Espacio entre botones
+        panelFila1.add(btnModificar);
+        // Segunda fila de botones 
+        JPanel panelFila2 = new JPanel();
+        panelFila2.setLayout(new FlowLayout());
+        panelFila2.add(btnEliminar);
+        panelFila2.add(Box.createHorizontalStrut(20)); // Espacio entre botones
+        panelFila2.add(btnConsultar);
+        // Tercera fila (solo Volver centrado)
+        JPanel panelFila3 = new JPanel();
+        panelFila3.setLayout(new FlowLayout());
+        panelFila3.add(btnVolver);
+        // Se agregan los paneles
+        panelBotones.add(panelFila1);
+        panelBotones.add(Box.createVerticalStrut(10)); // Espacio entre filas
+        panelBotones.add(panelFila2);
+        panelBotones.add(Box.createVerticalStrut(10)); // Espacio entre filas
+        panelBotones.add(panelFila3);
+        // Agregar el panel de botones al panel central
+        panelCentral.add(Box.createVerticalStrut(20)); // Espacio antes de los botones
+        panelCentral.add(panelBotones);
+        //Se agrega un ScrollPane para que se pueda ver toda la ventana.
+        JScrollPane scrollPane = new JScrollPane(panelCentral);
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+
+        // Agregar el scroll pane a la ventana
+        ventanaEquipos.add(scrollPane, BorderLayout.CENTER);
+        ventanaEquipos.setVisible(true);
+    } 
+    
+    //Apartado del miniCrud de TareaNueva
+    /*
+    Función para registrar la tarea nueva
+    */
+    private void registrarTareaNueva(JTextField txtNumeroTarea, JTextField txtDescripcion){
+    String numIngresado = txtNumeroTarea.getText().trim();
+    String descripIngre = txtDescripcion.getText().trim();
+    //Validaciones del número de tarea ingresado
+    if (numIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite un número de tarea","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(numIngresado)) {
+        JOptionPane.showMessageDialog(null, "El número de tarea debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Validaciones de la descripción
+    if (descripIngre.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una descripción de tarea","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    // Validar que no sea solo números
+    if (descripIngre.matches("^[0-9]+$")) {
+        JOptionPane.showMessageDialog(null, "La descripción debe ser con caracteres validos");
+        return;
+    }
+    
+    // Validar que no sea solo espacios
+    if (descripIngre.matches("^\\s+$")) {
+        JOptionPane.showMessageDialog(null,"La descripción debe ser con caracteres validos");
+        return;
+    }
+    int numTare = Integer.parseInt(numIngresado);
+    boolean encontrado = false;
+    //Primero se eliminan los datos actuales de ese equipo.
+    for (Tareas tarea : listaTareas) {
+        if (tarea.getNumTare() == numTare) {
+            encontrado = true;
+            break;
+        }
+    }
+    //Validar que no haya una tarea con ese número de tarea.
+    if (encontrado){
+        JOptionPane.showMessageDialog(null, "Ya hay una tarea registrada con ese número","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    Tareas nuevaTarea = new Tareas(
+        numTare,                          
+        descripIngre                               
+    );
+    
+    listaTareas.add(nuevaTarea);
+    guardarTareas();
+    limpiarCamposTarea(txtNumeroTarea,txtDescripcion);
+    }
+    /*
+    Función para consultar las tareas
+    */
+    private void consultarTarea(JTextField txtNumeroTarea, JTextField txtDescripcion){
+    String numIngresado = txtNumeroTarea.getText().trim();
+    //Primero se valida que el campo no este vacio
+    if (numIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite un número de tarea","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(numIngresado)) {
+        JOptionPane.showMessageDialog(null, "El número de tarea debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int numTare = Integer.parseInt(numIngresado);
+    for (Tareas tarea : listaTareas) {
+        if (tarea.getNumTare() == numTare) {
+            // Campos de texto
+            txtNumeroTarea.setText(String.valueOf(tarea.getNumTare()));
+            txtDescripcion.setText(tarea.getDescripcion());
+            return;
+    }       
+        }
+    JOptionPane.showMessageDialog(null, "No hay ninguna tarea registrada con ese número","Error", JOptionPane.ERROR_MESSAGE);
+    }
+    /*
+    Función para modificar una tarea.
+    */
+    private void modificarTarea(JTextField txtNumeroTarea, JTextField txtDescripcion){
+    String numIngresado = txtNumeroTarea.getText().trim();
+    String descripIngre = txtDescripcion.getText().trim();
+    //Validaciones del número de tarea ingresado
+    if (numIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite un número de tarea","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(numIngresado)) {
+        JOptionPane.showMessageDialog(null, "El número de tarea debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Validaciones de la descripción
+    if (descripIngre.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una descripción de tarea","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    // Validar que no sea solo números
+    if (descripIngre.matches("^[0-9]+$")) {
+        JOptionPane.showMessageDialog(null, "La descripción debe ser con caracteres validos");
+        return;
+    }
+    
+    // Validar que no sea solo espacios
+    if (descripIngre.matches("^\\s+$")) {
+        JOptionPane.showMessageDialog(null,"La descripción debe ser con caracteres validos");
+        return;
+    }
+    //Validar que no sea con caracteres especiales.
+    if (!descripIngre.matches(".*[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ].*")) {
+        JOptionPane.showMessageDialog(null,"La descripción debe ser con caracteres validos");
+        return;
+    }
+    int numTare = Integer.parseInt(numIngresado);
+    boolean encontrado = false;
+    //Primero se eliminan los datos actuales de ese equipo.
+    for (Tareas tarea : listaTareas) {
+        if (tarea.getNumTare() == numTare) {
+            listaTareas.remove(tarea);
+            encontrado = true;
+            break;
+        }
+    }
+    //Validar que haya una tarea con ese número de tarea.
+    if (!encontrado){
+        JOptionPane.showMessageDialog(null, "No hay una tarea registrada con ese número","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    Tareas nuevaTarea = new Tareas(
+        numTare,                          
+        descripIngre                               
+    );
+    
+    listaTareas.add(nuevaTarea);
+    guardarTareas();
+    limpiarCamposTarea(txtNumeroTarea,txtDescripcion);
+    }
+    /*
+    Función para eliminar la información de una tarea
+    */
+    private void eliminarTarea(JTextField txtNumeroTarea, JTextField txtDescripcion){
+    
+    String numIngresado = txtNumeroTarea.getText().trim();
+    //Primero se valida que el campo no este vacio
+    if (numIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite un número de tarea","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Para evitar errores al pasarlo a int.
+    if (!esNumero(numIngresado)) {
+        JOptionPane.showMessageDialog(null, "El número de tarea debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int numTare = Integer.parseInt(numIngresado);
+    for (Tareas tarea : listaTareas) {
+        if (tarea.getNumTare() == numTare) {
+            listaTareas.remove(tarea);
+            guardarTareas();
+            limpiarCamposTarea(txtNumeroTarea,txtDescripcion);
+    }       return;
+        }
+    //Si el programa sigue significa que no se encontro ninguna tarea con ese número de tarea.
+    JOptionPane.showMessageDialog(null, "No hay ninguna tarea registrada con ese número","Error", JOptionPane.ERROR_MESSAGE);
+    }
+    /*
+    Función que despliega una miniventana que permite hacer un pequeño CRUD de las tareas.
+    */
+    private void crearTareaNueva(){
+    // Se crea la ventana
+    JFrame ventanaTarea = new JFrame("Gestión de Tareas");
+    ventanaTarea.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+    ventanaTarea.setSize(400, 300);
+    ventanaTarea.setLocationRelativeTo(null);
+    
+    // Panel principal
+    JPanel panelCentral = new JPanel();
+    panelCentral.setLayout(new BoxLayout(panelCentral, BoxLayout.Y_AXIS));
+    
+    // Título
+    JLabel titulo = new JLabel("Crear Tarea Nueva", JLabel.CENTER);
+    titulo.setFont(new Font("Arial", Font.BOLD, 16));
+    titulo.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    // Campos de entrada
+    JLabel label1 = new JLabel("Número de tarea (identificador)");
+    label1.setFont(new Font("Arial", Font.BOLD, 12));
+    label1.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JTextField txtNumeroTarea = new JTextField(20);
+    txtNumeroTarea.setMaximumSize(new Dimension(300, 25));
+    txtNumeroTarea.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel label2 = new JLabel("Descripción de la tarea");
+    label2.setFont(new Font("Arial", Font.BOLD, 12));
+    label2.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JTextField txtDescripcion = new JTextField(20);
+    txtDescripcion.setMaximumSize(new Dimension(300, 25));
+    txtDescripcion.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    // Panel para los botones
+    JPanel panelBotones = new JPanel();
+    panelBotones.setLayout(new BoxLayout(panelBotones, BoxLayout.Y_AXIS));
+    
+    // Crear botones
+    JButton btnRegistrar = new JButton("Registrar");
+    btnRegistrar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            registrarTareaNueva(txtNumeroTarea, txtDescripcion);
+        }
+    });
+    JButton btnConsultar = new JButton("Consultar");
+    btnConsultar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            consultarTarea(txtNumeroTarea, txtDescripcion);
+        }
+    });
+    JButton btnModificar = new JButton("Modificar");
+    btnModificar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            modificarTarea(txtNumeroTarea, txtDescripcion);
+        }
+    });
+    JButton btnEliminar = new JButton("Eliminar");
+    btnEliminar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            eliminarTarea(txtNumeroTarea, txtDescripcion);
+        }
+    });
+    JButton btnVolver = new JButton("Volver");
+    btnVolver.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            ventanaTarea.dispose();
+            ventanaMante();
+        }
+    });
+    
+    // Primera fila de botones (Registrar, Consultar, Modificar)
+    JPanel panelFila1 = new JPanel();
+    panelFila1.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 0));
+    panelFila1.add(btnRegistrar);
+    panelFila1.add(btnConsultar);
+    panelFila1.add(btnModificar);
+    
+    // Segunda fila de botones (Eliminar, Volver)
+    JPanel panelFila2 = new JPanel();
+    panelFila2.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 0));
+    panelFila2.add(btnEliminar);
+    panelFila2.add(btnVolver);
+    
+    // Agregar paneles de botones al panel principal de botones
+    panelBotones.add(panelFila1);
+    panelBotones.add(Box.createVerticalStrut(10));
+    panelBotones.add(panelFila2);
+    
+    // Agregar todos los componentes al panel central
+    panelCentral.add(Box.createVerticalStrut(15));
+    panelCentral.add(titulo);
+    panelCentral.add(Box.createVerticalStrut(20));
+    panelCentral.add(label1);
+    panelCentral.add(Box.createVerticalStrut(5));
+    panelCentral.add(txtNumeroTarea);
+    panelCentral.add(Box.createVerticalStrut(15));
+    panelCentral.add(label2);
+    panelCentral.add(Box.createVerticalStrut(5));
+    panelCentral.add(txtDescripcion);
+    panelCentral.add(Box.createVerticalStrut(20));
+    panelCentral.add(panelBotones);
+    
+    // Agregar panel principal a la ventana
+    ventanaTarea.add(panelCentral);
+    ventanaTarea.setVisible(true);
+    }
+    /*
+    
+    /*
+    Función que permite asignar tareas a la fase.
+    */
+    private void asignarTarea(JComboBox<Tareas> comboTareas) {
+    Tareas tareaSeleccionada = (Tareas) comboTareas.getSelectedItem();
+    if (tareaSeleccionada != null) {
+       
+        // Verificar si ya existe en la lista
+        if (!modeloTareasSeleccionadas.contains(tareaSeleccionada)) {
+            modeloTareasSeleccionadas.addElement(tareaSeleccionada);
+        } else {
+            JOptionPane.showMessageDialog(null, "Esta tarea ya está en la lista", "Advertencia", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+    }
+    /*
+    Función que permite eliminar la tarea seleccionada del scroll Panel.
+    */
+    private void eliminarTareaSeleccionada() {
+    int indiceSeleccionado = listaTareasSeleccionadas.getSelectedIndex();
+    if (indiceSeleccionado != -1) {
+        modeloTareasSeleccionadas.remove(indiceSeleccionado);
+        } 
+    else {
+        JOptionPane.showMessageDialog(null, "Seleccione una tarea para eliminar", "Advertencia", JOptionPane.WARNING_MESSAGE);
+    }
+    }
+    
+    /*
+    Función para calcular el número de fase que va a tener la nueva fase.
+    */
+    private int calcularProximoNumFase(Equipos equipo) {
+    int maxNumFase = 0;
+    for (Fases fase : listaFases) {
+        if (fase.getEquipo().getIdentificacion() == equipo.getIdentificacion()) {
+            if (fase.getNumFase() > maxNumFase) {
+                maxNumFase = fase.getNumFase();
+            }
+        }
+    }
+    return maxNumFase + 1;
+}
+    /*
+    Función que permite agregar la fase de mantenimiento al sistema.
+    */
+    private void agregarFase(JTextField txtIdent, JTextField txtMediFre,
+            JComboBox<String> comboTipoFre,JTextField txtCiclos, JTextField txtPartes, 
+            JTextField txtHerra,JTextField txtPerso,JTextField txtHoras){
+    //Primero se valida que haya un equipo con esa identificación.
+    String idIngresado = txtIdent.getText().trim();
+    if (idIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una identificación de equipo","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int ident = Integer.parseInt(txtIdent.getText().trim());
+    boolean encontrado = false;
+    Equipos equipoEncontrado = null;
+    //Primero se eliminan los datos actuales de ese equipo.
+    for (Equipos equipo : equipos) {
+        if (equipo.getIdentificacion() == ident) {
+            equipoEncontrado = equipo;
+            encontrado = true;
+            break;
+        }
+    }
+    if(!encontrado){
+        JOptionPane.showMessageDialog(null, "No hay ningun equipo registrado con esa identificacion","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }    
+   
+    // VALIDACIÓN: Medidor del tipo de frecuencia (no vacío y es número)
+    String mediFreIngresado = txtMediFre.getText().trim();
+    if (mediFreIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite el medidor del tipo de frecuencia", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(mediFreIngresado)) {
+        JOptionPane.showMessageDialog(null, "El medidor del tipo de frecuencia debe ser un número entero", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int mediFre = Integer.parseInt(mediFreIngresado);
+    if (mediFre <= 0) {
+        JOptionPane.showMessageDialog(null, "El medidor del tipo de frecuencia debe ser mayor a 0", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+
+    // VALIDACIÓN: Cantidad de ciclos (no vacío y es número)
+    String ciclosIngresado = txtCiclos.getText().trim();
+    if (ciclosIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite la cantidad de ciclos", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(ciclosIngresado)) {
+        JOptionPane.showMessageDialog(null, "La cantidad de ciclos debe ser un número entero", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int ciclos = Integer.parseInt(ciclosIngresado);
+    if (ciclos < 0) {
+        JOptionPane.showMessageDialog(null, "La cantidad de ciclos no puede ser negativa", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+
+    // VALIDACIÓN: Horas estimadas (no vacío y es float)
+    String horasIngresado = txtHoras.getText().trim();
+    if (horasIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite las horas estimadas", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumeroDecimal(horasIngresado)) {
+        JOptionPane.showMessageDialog(null, "Las horas estimadas deben ser un número decimal (ej: 2.5)", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    float horas = Float.parseFloat(horasIngresado);
+    if (horas <= 0) {
+        JOptionPane.showMessageDialog(null, "Las horas estimadas deben ser mayores a 0", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+
+    // VALIDACIÓN: Lista de tareas no vacía
+    if (modeloTareasSeleccionadas.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Debe agregar al menos una tarea a la fase", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    String tipoFre = (String) comboTipoFre.getSelectedItem();
+    List<Tareas> listaTareasParaFase = new ArrayList<>();
+    for (int i = 0; i < modeloTareasSeleccionadas.size(); i++) {
+        listaTareasParaFase.add(modeloTareasSeleccionadas.getElementAt(i));
+    }
+    int proximoNumFase = calcularProximoNumFase(equipoEncontrado);
+    Fases nuevaFase= new Fases(
+        equipoEncontrado,                          
+        proximoNumFase,       
+        tipoFre,   
+        mediFre,   
+        ciclos,        
+        listaTareasParaFase,
+        txtPartes.getText().trim(),      
+        txtHerra.getText().trim(),                     
+        txtPerso.getText().trim(),                     
+        horas                                                   
+    );
+    //Se hacen las validaciones finales.
+    List<String> errores = nuevaFase.validarFaseCompleta();
+        if (!errores.isEmpty()) {
+            String mensajeError = String.join("\n", errores);
+            JOptionPane.showMessageDialog(null, mensajeError);
+            return;
+        }
+    listaFases.add(nuevaFase);
+    guardarFases();
+    generarOrdenesParaFase(nuevaFase);
+    limpiarCamposFase(txtIdent,txtMediFre,
+            comboTipoFre,txtCiclos,  txtPartes, 
+             txtHerra, txtPerso, txtHoras);
+    modeloTareasSeleccionadas.removeAllElements(); 
+    }
+    /*
+    Función para generar las ordenes una vez que se inicia el programa de mantenimiento.
+    */
+    private void generarOrdenesParaFase(Fases fase) {
+    // Primero se verifica que el equipo tenga fecha de puesta en servicio.
+    if (fase.getEquipo().getFechaServi() == null) {
+        JOptionPane.showMessageDialog(null, 
+            "El equipo no tiene fecha de puesta en servicio.\n" +
+            "No se generarán órdenes hasta que se establezca esta fecha.", 
+            "Advertencia", JOptionPane.WARNING_MESSAGE);
+        return;
+    }
+    
+    // Convertir fecha base UNA SOLA VEZ
+    Date fechaServiDate = fase.getEquipo().getFechaServi();
+    LocalDate fechaBase = fechaServiDate.toInstant()
+                          .atZone(ZoneId.systemDefault())
+                          .toLocalDate();
+    
+    // Calcular próximo ID de orden
+    int proximoIdOrden = calcularProximoIdOrden(fase);
+    
+    // Para ciclos infinitos (valor 0), generar solo la primera orden
+    int ciclosAGenerar = fase.getCiclos() == 0 ? 1 : fase.getCiclos();
+    
+    for (int ciclo = 1; ciclo <= ciclosAGenerar; ciclo++) {
+        
+        OrdenesTrabajoPreventivo orden = new OrdenesTrabajoPreventivo(proximoIdOrden, fase.getEquipo(), fase);
+        
+        
+        LocalDate fechaParaEsteCiclo = calcularFechaParaCiclo(fechaBase, fase, ciclo);
+        orden.setFechaProgramada(fechaParaEsteCiclo);
+        
+        if (orden.getFechaProgramada() != null) {
+            listaOrdenesPreventivo.add(orden);
+            guardarOrdenesPreventivo();
+            proximoIdOrden++;
+            
+            System.out.println("Orden generada: " + orden.toString() + 
+                             " para fecha: " + orden.getFechaProgramada());
+        }
+    }
+    }
+
+    /*
+    Función para poder calcular las fechas de las ordenes.
+    */
+    private LocalDate calcularFechaParaCiclo(LocalDate fechaBase, Fases fase, int ciclo) {
+    String tipoFrecuencia = fase.getTipoFrecuencia();
+    
+    
+    if (tipoFrecuencia.contains(".")) {
+        tipoFrecuencia = tipoFrecuencia.split("\\.")[1].trim();
+    }
+    
+    
+    int totalASumar = fase.getMedidor() * ciclo;
+    
+    switch (tipoFrecuencia) {
+        case "DÍA":
+            return fechaBase.plusDays(totalASumar);
+        case "SEMANA":
+            return fechaBase.plusWeeks(totalASumar);
+        case "MES":
+            return fechaBase.plusMonths(totalASumar);
+        case "AÑO":
+            return fechaBase.plusYears(totalASumar);
+        default:
+            return fechaBase.plusMonths(ciclo);
+    }
+    }
+
+    /*
+    Función para calcular el Proximo ID de las ordenes.
+    */
+    private int calcularProximoIdOrden(Fases fase) {
+    int maxId = 0;
+    for (OrdenesTrabajoPreventivo orden : listaOrdenesPreventivo) {
+        if (orden.getFase().getEquipo().getIdentificacion() == fase.getEquipo().getIdentificacion() &&
+            orden.getFase().getNumFase() == fase.getNumFase()) {
+            if (orden.getIdOrden() > maxId) {
+                maxId = orden.getIdOrden();
+            }
+        }
+    }
+    return maxId + 1; 
+    }
+    /*
+    Función para inicar una orden.
+    Registra los datos necesarios y valida otros.
+    */
+    private void iniciarOrden(JTextField txtIdent, JTextField txtFase) {
+    // Se validan los campos obligatorios 
+    String idEquipoStr = txtIdent.getText().trim();
+    String numFaseStr = txtFase.getText().trim();
+    //Validar que los campos SI esten
+    if (idEquipoStr.isEmpty() || numFaseStr.isEmpty()) {
+        JOptionPane.showMessageDialog(null, 
+            "Debe ingresar la identificación del equipo y el número de fase", 
+            "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    
+    //Validar que los campos si sean números.
+    if (!esNumero(idEquipoStr) || !esNumero(numFaseStr)) {
+        JOptionPane.showMessageDialog(null, 
+            "La identificación y número de fase deben ser números válidos", 
+            "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Paso a int
+    int idEquipo = Integer.parseInt(idEquipoStr);
+    int numFase = Integer.parseInt(numFaseStr);
+    
+    // Se busca la orden Pendiente, es decir la proxima a ejecutarse.
+    OrdenesTrabajoPreventivo orden = buscarOrdenPendiente(idEquipo, numFase);
+    
+    if (orden == null) {
+        JOptionPane.showMessageDialog(null, 
+            "No se encontró una orden PENDIENTE para:\n" +
+            "Equipo: " + idEquipo + " - Fase: " + numFase + "\n" +
+            "Verifique los datos o que exista una orden pendiente", 
+            "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    
+    orden.iniciarOrden();
+    guardarOrdenesPreventivo();
+    JOptionPane.showMessageDialog(null, 
+        "Orden #" + orden.getIdOrden() + " iniciada correctamente\n" +
+        "Equipo: " + orden.getEquipo().getDescripcion() + "\n" +
+        "Fase: " + orden.getFase().getNumFase() + "\n" +
+        "Fecha de inicio: " + orden.getFechaInicio() + "\n" +
+        "Estado: " + orden.getEstado(), 
+        "Orden Iniciada", JOptionPane.INFORMATION_MESSAGE);
+    
+    System.out.println("Orden iniciada: " + orden.toString());
+    }
+    private void terminarOrden(JTextField txtIdent, JTextField txtFase,
+                                JTextField txtfechaFin, JTextField txtHoras,
+                                JTextField txtcostoMano, JTextField txtCostoEqui,
+                                JTextField txtObserva){
+        
+        //Lista que almacenara los errores.
+        List<String> errores = new ArrayList<>();
+        //Validaciones de identificacion de fase y equipo
+        String idEquipoStr = txtIdent.getText().trim();
+        String numFaseStr = txtFase.getText().trim();
+
+        if (idEquipoStr.isEmpty() || numFaseStr.isEmpty()) {
+            errores.add("Debe ingresar la identificación del equipo y número de fase");
+        } else if (!esNumero(idEquipoStr) || !esNumero(numFaseStr)) {
+            errores.add("La identificación y número de fase deben ser números válidos");
+        } else {
+            int idEquipo = Integer.parseInt(idEquipoStr);
+            int numFase = Integer.parseInt(numFaseStr);
+
+            // Buscar orden EN_PROCESO para este equipo y fase
+            OrdenesTrabajoPreventivo orden = buscarOrdenEnProceso(idEquipo, numFase);
+
+            if (orden == null) {
+                errores.add("No se encontró una orden EN PROCESO para:\n  Equipo: " + idEquipo + " - Fase: " + numFase);
+            }
+        }
+        //Se obtienen los valores en String  para hacer validaciones
+        String fechaFin = txtfechaFin.getText().trim();
+        String horas = txtHoras.getText().trim();
+        String costoMano = txtcostoMano.getText().trim();
+        String costoEqui = txtCostoEqui.getText().trim();
+        String observa = txtObserva.getText().trim();
+        
+        if (fechaFin.isEmpty()) {
+            errores.add("La fecha de finalización es obligatoria");
+        }
+        if (horas.isEmpty()) {
+            errores.add("Las horas de trabajo son obligatorias");
+        }
+        if (costoMano.isEmpty()) {
+            errores.add("El costo de mano de obra es obligatorio");
+        }
+        if (costoEqui.isEmpty()) {
+            errores.add("El costo de equipo y materiales es obligatorio");
+        }
+        if (observa.isEmpty()) {
+            errores.add("Las observaciones son obligatorias");
+        }
+
+        // 2. Validar formato de fecha (si no está vacía)
+        if (!fechaFin.isEmpty() && !esFechaValida(fechaFin)) {
+            errores.add("La fecha de finalización debe tener formato válido (yyyy-MM-dd)");
+        }
+
+        // 3. Validar formato de horas (float)
+        if (!horas.isEmpty() && !esNumeroDecimal(horas)) {
+            errores.add("Las horas de trabajo deben ser un número decimal válido (ej: 2.5)");
+        } else if (!horas.isEmpty() && Float.parseFloat(horas) <= 0) {
+            errores.add("Las horas de trabajo deben ser mayores a 0");
+        }
+
+        // 4. Validar formato de costo mano de obra (int)
+        if (!costoMano.isEmpty() && !esNumero(costoMano)) {
+            errores.add("El costo de mano de obra debe ser un número entero válido");
+        } else if (!costoMano.isEmpty() && Integer.parseInt(costoMano) < 0) {
+            errores.add("El costo de mano de obra no puede ser negativo");
+        }
+
+        // 5. Validar formato de costo equipo (int)
+        if (!costoEqui.isEmpty() && !esNumero(costoEqui)) {
+            errores.add("El costo de equipo y materiales debe ser un número entero válido");
+        } else if (!costoEqui.isEmpty() && Integer.parseInt(costoEqui) < 0) {
+            errores.add("El costo de equipo y materiales no puede ser negativo");
+        }
+
+        // 6. Validar que las observaciones no sean solo espacios o caracteres especiales
+        if (!observa.isEmpty() && !observa.matches(".*[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ].*")) {
+            errores.add("Las observaciones deben contener texto válido");
+        }
+
+        // 7. Validar lista de fallas observadas (si tienes esta lista)
+        if (modeloFallasObservadas != null && modeloFallasObservadas.isEmpty()) {
+            errores.add("Debe registrar al menos una falla observada");
+        }
+        //Se revisa la lista de errores
+        if (!errores.isEmpty()) {
+            String mensajeError = "Errores de validación:\n\n" + String.join("\n", errores);
+            JOptionPane.showMessageDialog(null, mensajeError, "Error de Validación", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        //Finalmente si todo esta bien se puede asignar el constructor.
+        int idEquipo = Integer.parseInt(idEquipoStr);
+        int numFase = Integer.parseInt(numFaseStr);
+        //Se busca la orden en estado EN_PROCESO
+        OrdenesTrabajoPreventivo orden = buscarOrdenEnProceso(idEquipo, numFase);
+        //Se obtiene la lista de fallas.
+        List<FallasObservadas> fallasParaOrden = new ArrayList<>();
+        for (int i = 0; i < modeloFallasObservadas.size(); i++) {
+            fallasParaOrden.add(modeloFallasObservadas.getElementAt(i));
+        }
+        //Constructor
+        orden.finalizarOrden(
+        Float.parseFloat(horas),
+        Integer.parseInt(costoMano),
+        Integer.parseInt(costoEqui),
+        observa,
+        fallasParaOrden
+        );
+        guardarOrdenesPreventivo();
+        //Mensaje para revisar resultados.
+        JOptionPane.showMessageDialog(null, 
+        "Orden #" + orden.getIdOrden() + " terminada correctamente",
+        "Orden Terminada", JOptionPane.INFORMATION_MESSAGE);
+        }
+    /*
+    Función para cancelar una orden
+    */
+    public void cancelarOrden(JTextField txtIdent, JTextField txtFase,
+                                JTextField txtMotivo){
+        //Lista que almacenara los errores.
+        List<String> errores = new ArrayList<>();
+        //Validaciones de identificacion de fase y equipo
+        String idEquipoStr = txtIdent.getText().trim();
+        String numFaseStr = txtFase.getText().trim();
+
+        if (idEquipoStr.isEmpty() || numFaseStr.isEmpty()) {
+            errores.add("Debe ingresar la identificación del equipo y número de fase");
+        } else if (!esNumero(idEquipoStr) || !esNumero(numFaseStr)) {
+            errores.add("La identificación y número de fase deben ser números válidos");
+        } 
+        OrdenesTrabajoPreventivo orden = null;
+        if (errores.isEmpty()) {
+            if (!esNumero(idEquipoStr) || !esNumero(numFaseStr)) {
+                errores.add("• La identificación y número de fase deben ser números válidos");
+            } else {
+                int idEquipo = Integer.parseInt(idEquipoStr);
+                int numFase = Integer.parseInt(numFaseStr);
+
+                orden = buscarOrdenCancelable(idEquipo, numFase);
+
+                if (orden == null) {
+                    errores.add("No se encontró una orden PENDIENTE o EN PROCESO para:\n" +
+                               "  Equipo: " + idEquipo + " - Fase: " + numFase);
+                }
+            }
+        }
+        //Se obtienen los valores en String  para hacer validaciones
+        String motivo = txtMotivo.getText().trim();
+        //Validar que el motivo no este vacio.
+        if (motivo.isEmpty()) {
+            errores.add("El motivo de cancelación es obligatorio");
+        }
+        // Validar que el motivo no sea solo espacios o caracteres especiales
+        if (!motivo.isEmpty() && !motivo.matches(".*[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ].*")) {
+            errores.add("El motivo de cancelación debe contener texto válido");
+        }
+
+        
+        //Se revisa la lista de errores
+        if (!errores.isEmpty()) {
+            String mensajeError = "Errores de validación:\n\n" + String.join("\n", errores);
+            JOptionPane.showMessageDialog(null, mensajeError, "Error de Validación", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        //Paso a buscar la orden.
+        int idEquipo = Integer.parseInt(idEquipoStr);
+        int numFase = Integer.parseInt(numFaseStr);
+        orden = buscarOrdenCancelable(idEquipo, numFase);
+        orden.cancelarOrden(motivo);
+        guardarOrdenesPreventivo();
+    
+        // Limpiar campos
+        txtMotivo.setText("");
+        //Campo final para revisar todo.
+        JOptionPane.showMessageDialog(null, 
+            "Orden #" + orden.getIdOrden() + " cancelada correctamente\n" +
+            "Motivo: " + motivo + "\n" +
+            "Fecha de cancelación: " + orden.getFechaCancelacion(),
+            "Orden Cancelada", JOptionPane.INFORMATION_MESSAGE);
+    }
+    
+    /*
+    Función para buscar ordenes en estado PENDIENTE
+    */
+    private OrdenesTrabajoPreventivo buscarOrdenPendiente(int idEquipo, int numFase) {
+        for (OrdenesTrabajoPreventivo orden : listaOrdenesPreventivo) {
+            // Verificar que sea del equipo y fase correctos, y que esté PENDIENTE
+            if (orden.getEquipo().getIdentificacion() == idEquipo &&
+                orden.getFase().getNumFase() == numFase &&
+                "PENDIENTE".equals(orden.getEstado())) {
+                return orden;
+            }
+        }
+        return null;
+    }
+    /*
+    Función para buscar ordenes en estado EN_PROCESO
+    */
+    private OrdenesTrabajoPreventivo buscarOrdenEnProceso(int idEquipo, int numFase) {
+    for (OrdenesTrabajoPreventivo orden : listaOrdenesPreventivo) {
+        if (orden.getEquipo().getIdentificacion() == idEquipo &&
+            orden.getFase().getNumFase() == numFase &&
+            "EN_PROCESO".equals(orden.getEstado())) {
+            return orden;
+        }
+    }
+    return null;
+    }
+    /*
+    Función para revisar si una orden es cancelable
+    */
+    private OrdenesTrabajoPreventivo buscarOrdenCancelable(int idEquipo, int numFase) {
+    for (OrdenesTrabajoPreventivo orden : listaOrdenesPreventivo) {
+        if (orden.getEquipo().getIdentificacion() == idEquipo &&
+            orden.getFase().getNumFase() == numFase &&
+            ("PENDIENTE".equals(orden.getEstado()) || "EN_PROCESO".equals(orden.getEstado()))) {
+            return orden;
+        }
+    }
+    return null;
+    }
+    /*
+    Función para mostrar la ventana de mantenimiento preventivo, aqui se asignan las fases.
+    */
+    private void ventanaMante(){
+        
+        // Se crea la ventana.
+        JFrame ventanaMante = new JFrame("Mantenimiento preventivo");
+        ventanaMante.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        ventanaMante.setSize(400, 550);
+        ventanaMante.setLocationRelativeTo(null); 
+        
+        // Sea crea un panel principal para agregar los elementos.
+        JPanel panelCentral = new JPanel();
+        panelCentral.setLayout(new BoxLayout(panelCentral, BoxLayout.Y_AXIS));
+        // Se crea el label del titulo
+        JLabel titulo = new JLabel("Programa de mantenimiento preventivo");
+        titulo.setFont(new Font("Arial", Font.BOLD, 16));
+        titulo.setAlignmentX(Component.CENTER_ALIGNMENT); 
+        
+        //Seccion de los labels y textbox de cada elemento.
+        //Identificación.
+        JLabel label1 = new JLabel("Identificación del equipo");
+        label1.setFont(new Font("Arial", Font.BOLD, 14));
+        label1.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtIdent = new JTextField(20);
+        txtIdent.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtIdent.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Tipo de frecuencia del mantenimiento.
+        JLabel label2 = new JLabel("Tipo de frecuencia del mantenimiento");
+        label2.setFont(new Font("Arial", Font.BOLD, 14));
+        label2.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        
+        String[] tipoFrecu = {"1. DÍA","2. SEMANA",
+            "3. MES", "4. AÑO"};
+        JComboBox<String> comboTipoFre= new JComboBox<>(tipoFrecu);
+        comboTipoFre.setMaximumSize(new Dimension(200, 25));
+        comboTipoFre.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        //Medidor del tipo de frecuencia. 
+        JLabel label3 = new JLabel("Medidor del tipo de frecuencia");
+        label3.setFont(new Font("Arial", Font.BOLD, 14));
+        label3.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtMediFre = new JTextField(20);
+        txtMediFre.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtMediFre.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Cantidad de ciclos.
+        JLabel label4 = new JLabel("Cantidad de ciclos");
+        label4.setFont(new Font("Arial", Font.BOLD, 14));
+        label4.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtCiclos = new JTextField(20);
+        txtCiclos.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtCiclos.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Tareas.
+        JLabel label5 = new JLabel("Tareas disponibles");
+        label5.setFont(new Font("Arial", Font.BOLD, 14));
+        label5.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JComboBox<Tareas> comboTareas = new JComboBox<>();
+        for (Tareas tarea : listaTareas) {
+            comboTareas.addItem(tarea);
+        }
+        comboTareas.setMaximumSize(new Dimension(200, 25));
+        comboTareas.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Partes.
+        JLabel label6 = new JLabel("Partes");
+        label6.setFont(new Font("Arial", Font.BOLD, 14));
+        label6.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtPartes = new JTextField(20);
+        txtPartes.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtPartes.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Herramientas y equipos para hacer el mantenimiento.
+        JLabel label7 = new JLabel("Herramientas y equipos para hacer el mantenimiento");
+        label7.setFont(new Font("Arial", Font.BOLD, 14));
+        label7.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtHerra = new JTextField(20);
+        txtHerra.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtHerra.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Personal que hace el mantenimiento.
+        JLabel label8 = new JLabel("Personal que hace el mantenimiento");
+        label8.setFont(new Font("Arial", Font.BOLD, 14));
+        label8.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtPerso = new JTextField(20);
+        txtPerso.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtPerso.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Horas estimadas para hacer el mantenimiento.
+        JLabel label9 = new JLabel("Horas estimadas para hacer el mantenimiento");
+        label9.setFont(new Font("Arial", Font.BOLD, 14));
+        label9.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtHoras = new JTextField(20);
+        txtHoras.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtHoras.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        
+        
+        //Se agregan todos los elementos al panel central
+        panelCentral.add(titulo);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label1);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtIdent);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label2);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(comboTipoFre);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label3);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtMediFre);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label4);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtCiclos);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label5);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(comboTareas);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label6);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtPartes);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label7);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtHerra);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label8);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtPerso);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label9);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtHoras);
+        
+     
+        
+        JPanel panelBotones = new JPanel();
+        panelBotones.setLayout(new BoxLayout(panelBotones, BoxLayout.Y_AXIS));
+
+        JButton btnAgregar = new JButton("Agregar fase");
+        btnAgregar.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                agregarFase(txtIdent,txtMediFre,
+            comboTipoFre,txtCiclos,  txtPartes, 
+             txtHerra, txtPerso, txtHoras);
+            }
+        });
+        JButton btnCrearTarea = new JButton("Crear tarea nueva");
+        btnCrearTarea.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                ventanaMante.dispose();
+                crearTareaNueva(); 
+            }
+        });
+        JButton btnAgregarTarea = new JButton("Agregar tarea a fase");
+        btnAgregarTarea.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                asignarTarea(comboTareas);
+            }
+        });
+
+        // Modelo y Lista para las tareas seleccionadas
+        modeloTareasSeleccionadas = new DefaultListModel<>();
+        listaTareasSeleccionadas = new JList<>(modeloTareasSeleccionadas);
+        listaTareasSeleccionadas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        // ScrollPane para la lista
+        scrollTareas = new JScrollPane(listaTareasSeleccionadas);
+        scrollTareas.setPreferredSize(new Dimension(300, 150));
+        scrollTareas.setBorder(BorderFactory.createTitledBorder("Tareas Seleccionadas"));
+
+        // Botón para eliminar tarea seleccionada
+        JButton btnEliminarTarea = new JButton("Eliminar Tarea Seleccionada");
+        btnEliminarTarea.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                eliminarTareaSeleccionada();
+            }
+        });
+        JButton btnVolver = new JButton("Volver");
+        btnVolver.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                ventanaMante.dispose();
+                ventanaPrinci(); 
+            }
+        });
+
+        // Primera fila de botones 
+        JPanel panelFila1 = new JPanel();
+        panelFila1.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        panelFila1.add(btnAgregar);
+        panelFila1.add(btnVolver);
+
+        // Segunda fila de botones 
+        JPanel panelFila2 = new JPanel();
+        panelFila2.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        panelFila2.add(btnAgregarTarea);
+        panelFila2.add(btnCrearTarea);
+
+        panelBotones.add(panelFila1);
+        panelBotones.add(Box.createVerticalStrut(10));
+        panelBotones.add(panelFila2);
+
+        // Primero va la lista de tareas
+        panelCentral.add(Box.createVerticalStrut(10));
+        panelCentral.add(scrollTareas); 
+
+        // Luego se agregan los 2 primeros botones
+        panelCentral.add(Box.createVerticalStrut(20));
+        panelCentral.add(panelBotones);
+
+        // Finalmente se agregan los botones relacionados con la lista.
+        JPanel panelFila3 = new JPanel();
+        panelFila3.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        panelFila3.add(btnAgregarTarea);
+        panelFila3.add(btnCrearTarea);
+        panelFila3.add(btnEliminarTarea);
+
+        panelCentral.add(Box.createVerticalStrut(10));
+        panelCentral.add(panelFila3);
+        
+        //Se agrega el panel principal y se hace visible la ventana.
+        ventanaMante.add(panelCentral);
+        ventanaMante.setVisible(true);
+        
+        
+    }
+    /*
+    Función para agregar una falla a la lista de fallas
+    */
+    private void agregarFallaObservada(JComboBox<Fallas> comboFallas, 
+                                  JTextField txtCausas, 
+                                  JTextField txtAcciones) {
+    Fallas fallaSeleccionada = (Fallas) comboFallas.getSelectedItem();
+    String causas = txtCausas.getText().trim();
+    String acciones = txtAcciones.getText().trim();
+    
+    // Validaciones
+    if (fallaSeleccionada == null) {
+        JOptionPane.showMessageDialog(null, "Seleccione una falla", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    
+    if (causas.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Ingrese las causas de la falla", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    
+    if (acciones.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Ingrese las acciones tomadas", "Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    
+    // Crear y agregar la falla observada
+    FallasObservadas nuevaFallaObs = new FallasObservadas(fallaSeleccionada, causas, acciones);
+    modeloFallasObservadas.addElement(nuevaFallaObs);
+    
+    // Limpiar campos
+    txtCausas.setText("");
+    txtAcciones.setText("");
+    
+    JOptionPane.showMessageDialog(null, "Falla observada agregada correctamente");
+    }
+    /*
+    Función para eliminar una falla de la lista de fallas.
+    */
+    private void eliminarFallaObservada() {
+    int indiceSeleccionado = listaFallasObservadas.getSelectedIndex();
+    if (indiceSeleccionado != -1) {
+        modeloFallasObservadas.remove(indiceSeleccionado);
+    } else {
+        JOptionPane.showMessageDialog(null, "Seleccione una falla para eliminar", "Advertencia", JOptionPane.WARNING_MESSAGE);
+    }
+    }
+    /*
+    Función para mostrar la ventana para Órdenes de trabajo para el mantenimiento preventivo
+    */
+    private void ventanaOrdenesPreve(){
+        
+        JFrame ventanaOrde1 = new JFrame("Órdenes de trabajo para el mantenimiento preventivo");
+        ventanaOrde1.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        ventanaOrde1.setSize(400, 550);
+        ventanaOrde1.setLocationRelativeTo(null); 
+        
+        // Sea crea un panel principal para agregar los elementos.
+        JPanel panelCentral = new JPanel();
+        panelCentral.setLayout(new BoxLayout(panelCentral, BoxLayout.Y_AXIS));
+
+        // Se crea el label del titulo
+        JLabel titulo = new JLabel("Órdenes de trabajo para el mantenimiento preventivo");
+        titulo.setFont(new Font("Arial", Font.BOLD, 16));
+        titulo.setAlignmentX(Component.CENTER_ALIGNMENT); 
+        
+        //Seccion de los labels y textbox de cada elemento.
+        //Identificación del equipo.
+        JLabel label1 = new JLabel("Identificación del equipo");
+        label1.setFont(new Font("Arial", Font.BOLD, 14));
+        label1.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtIdent = new JTextField(20);
+        txtIdent.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtIdent.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Fase del mantenimiento.
+        JLabel label2 = new JLabel("Fase del mantenimiento");
+        label2.setFont(new Font("Arial", Font.BOLD, 14));
+        label2.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtFase = new JTextField(20);
+        txtFase.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtFase.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        
+        //Cantidad de ciclos.
+        JLabel label4 = new JLabel("Fecha de finalización/Cancelación");
+        label4.setFont(new Font("Arial", Font.BOLD, 14));
+        label4.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtFechaFin = new JTextField(20);
+        txtFechaFin.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtFechaFin.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Tareas.
+        JLabel label5 = new JLabel("Horas de trabajo");
+        label5.setFont(new Font("Arial", Font.BOLD, 14));
+        label5.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+        JTextField txtHoras = new JTextField(20);
+        txtHoras.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtHoras.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Partes.
+        JLabel label6 = new JLabel("Costo de mano de obra");
+        label6.setFont(new Font("Arial", Font.BOLD, 14));
+        label6.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtCostoMano = new JTextField(20);
+        txtCostoMano.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtCostoMano.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Partes.
+        JLabel label7 = new JLabel("Costo de equipo y materiales");
+        label7.setFont(new Font("Arial", Font.BOLD, 14));
+        label7.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtCostoEqui = new JTextField(20);
+        txtCostoEqui.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtCostoEqui.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Observaciones.
+        JLabel label8 = new JLabel("Observaciones(Notas del personal)");
+        label8.setFont(new Font("Arial", Font.BOLD, 14));
+        label8.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtObserva = new JTextField(20);
+        txtObserva.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtObserva.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Falla.
+        JLabel label9 = new JLabel("Falla");
+        label9.setFont(new Font("Arial", Font.BOLD, 14));
+        label9.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+        
+
+        JComboBox<Fallas> comboFallas= new JComboBox<>();
+        for (Fallas falla : listaFallas) {
+            comboFallas.addItem(falla);
+        }
+        comboFallas.setMaximumSize(new Dimension(200, 25));
+        comboFallas.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Causas de la falla.
+        JLabel label10 = new JLabel("Causas de la falla");
+        label10.setFont(new Font("Arial", Font.BOLD, 14));
+        label10.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtCaus = new JTextField(20);
+        txtCaus.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtCaus.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Acciones tomadas.
+        JLabel label11 = new JLabel("Acciones tomadas");
+        label11.setFont(new Font("Arial", Font.BOLD, 14));
+        label11.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtAccio = new JTextField(20);
+        txtAccio.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtAccio.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Motivo de la cancelación.
+        JLabel label12 = new JLabel("Motivo de la cancelación");
+        label12.setFont(new Font("Arial", Font.BOLD, 14));
+        label12.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
+
+        JTextField txtMotivo = new JTextField(20);
+        txtMotivo.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
+        txtMotivo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        //Se agregan todos los elementos al panel central
+        panelCentral.add(titulo);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label1);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtIdent);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label2);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtFase);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label4);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtFechaFin);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label5);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtHoras);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label6);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtCostoMano);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label7);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtCostoEqui);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label8);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtObserva);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label9);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(comboFallas);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label10);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtCaus);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label11);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtAccio);
+        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
+        panelCentral.add(label12);
+        panelCentral.add(Box.createVerticalStrut(5));
+        panelCentral.add(txtMotivo);
+        
+        
+     
+        
+        JPanel panelBotones = new JPanel();
+        panelBotones.setLayout(new BoxLayout(panelBotones, BoxLayout.Y_AXIS));
+
+        JButton btnIniciar = new JButton("Iniciar orden");
+        btnIniciar.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                iniciarOrden(txtIdent, txtFase); 
+            }
+        });
+        JButton btnTerminar = new JButton("Terminar orden");
+        btnTerminar.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                terminarOrden(txtIdent, txtFase, txtFechaFin,txtHoras,
+                                txtCostoMano, txtCostoEqui,txtObserva); 
+            }
+        });
+        JButton btnCancelar = new JButton("Cancelar orden");
+        btnCancelar.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                cancelarOrden(txtIdent, txtFase, txtMotivo); 
+            }
+        });
+        
+
+        // Modelo y Lista para las tareas seleccionadas
+        modeloFallasObservadas = new DefaultListModel<>();
+        listaFallasObservadas = new JList<>(modeloFallasObservadas);
+        listaFallasObservadas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        // ScrollPane para la lista
+        scrollFallasObservadas = new JScrollPane(listaFallasObservadas);
+        scrollFallasObservadas.setPreferredSize(new Dimension(350, 120));
+        scrollFallasObservadas.setBorder(BorderFactory.createTitledBorder("Fallas Observadas"));
+
+        // Botón para eliminar tarea seleccionada
+        JButton btnEliminarTarea = new JButton("Eliminar Tarea Seleccionada");
+        btnEliminarTarea.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                eliminarTareaSeleccionada();
+            }
+        });
+        JButton btnVolver = new JButton("Volver");
+        btnVolver.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                ventanaOrde1.dispose();
+                ventanaPrinci(); 
+            }
+        });
+        JButton btnAgreFalla = new JButton("Agregar falla");
+        btnAgreFalla.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            agregarFallaObservada(comboFallas, txtCaus, txtAccio);
+        }
+        });
+        JButton btnEliminarFalla = new JButton("Eliminar falla");
+        btnEliminarFalla.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                eliminarFallaObservada();
+            }
+        });
+        
+        // Primera fila de botones 
+        JPanel panelFila1 = new JPanel();
+        panelFila1.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        panelFila1.add(btnIniciar);
+        panelFila1.add(btnTerminar);
+
+        // Segunda fila de botones 
+        JPanel panelFila2 = new JPanel();
+        panelFila2.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        panelFila2.add(btnCancelar);
+        panelFila2.add(btnVolver);
+
+        panelBotones.add(panelFila1);
+        panelBotones.add(Box.createVerticalStrut(10));
+        panelBotones.add(panelFila2);
+
+        // Primero va la lista de tareas
+        panelCentral.add(Box.createVerticalStrut(10));
+        panelCentral.add(scrollFallasObservadas); 
+
+        // Luego se agregan los 2 primeros botones
+        panelCentral.add(Box.createVerticalStrut(20));
+        panelCentral.add(panelBotones);
+
+        // Finalmente se agregan los botones relacionados con la lista.
+        JPanel panelFila3 = new JPanel();
+        panelFila3.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        panelFila3.add(btnAgreFalla);
+        panelFila3.add(btnEliminarFalla);
+     
+
+        panelCentral.add(Box.createVerticalStrut(10));
+        panelCentral.add(panelFila3);
+        
+        //Se agrega el panel principal y se hace visible la ventana.
+        JScrollPane scrollPane = new JScrollPane(panelCentral);
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
+        // En lugar de agregar panelCentral directamente, agregar el scrollPane
+        ventanaOrde1.add(scrollPane);  // ← CAMBIAR ESTA LÍNEA
+        ventanaOrde1.setVisible(true);
+    }
+    private void registrarFallaNueva(JTextField txtIdent, JTextField txtDescripcion){
+    String identIngresado = txtIdent.getText().trim();
+    String descripIngre = txtDescripcion.getText().trim();
+    //Validaciones del número de tarea ingresado
+    if (identIngresado.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una identificación","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(identIngresado)) {
+        JOptionPane.showMessageDialog(null, "La identificación debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Validaciones de la descripción
+    if (descripIngre.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una descripción de falla","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    // Validar que no sea solo números
+    if (descripIngre.matches("^[0-9]+$")) {
+        JOptionPane.showMessageDialog(null, "La descripción debe ser con caracteres validos");
+        return;
+    }
+    
+    // Validar que no sea solo espacios
+    if (descripIngre.matches("^\\s+$")) {
+        JOptionPane.showMessageDialog(null,"La descripción debe ser con caracteres validos");
+        return;
+    }
+    int ident = Integer.parseInt(identIngresado);
+    boolean encontrado = false;
+    //Primero se eliminan los datos actuales de ese equipo.
+    for (Tareas tarea : listaTareas) {
+        if (tarea.getNumTare() == ident) {
+            encontrado = true;
+            break;
+        }
+    }
+    //Validar que no haya una tarea con ese número de tarea.
+    if (encontrado){
+        JOptionPane.showMessageDialog(null, "Ya hay una falla registrada con esa identificación","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    Fallas nuevaFalla = new Fallas(
+        ident,                          
+        descripIngre                               
+    );
+    
+    listaFallas.add(nuevaFalla);
+    guardarFallas();
+    limpiarCamposTarea(txtIdent,txtDescripcion);
+    }
+    /*
+    Función para consultar las tareas
+    */
+    private void consultarFalla(JTextField txtIdent, JTextField txtDescripcion){
+    String ident = txtIdent.getText().trim();
+    //Primero se valida que el campo no este vacio
+    if (ident.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una identificación","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(ident)) {
+        JOptionPane.showMessageDialog(null, "La identificación de la falla debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int identFalla = Integer.parseInt(ident);
+    for (Fallas falla : listaFallas) {
+        if (falla.getIdentFalla() == identFalla) {
+            // Campos de texto
+            txtIdent.setText(String.valueOf(falla.getIdentFalla()));
+            txtDescripcion.setText(falla.getDescFalla());
+            return;
+    }       
+        }
+    JOptionPane.showMessageDialog(null, "No hay ninguna falla registrada con esa identificación","Error", JOptionPane.ERROR_MESSAGE);
+    }
+    /*
+    Función para modificar una tarea.
+    */
+    private void modificarFalla(JTextField txtIdent, JTextField txtDescripcion){
+    String ident = txtIdent.getText().trim();
+    String descripIngre = txtDescripcion.getText().trim();
+    //Validaciones del número de tarea ingresado
+    if (ident.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una identificación","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    if (!esNumero(ident)) {
+        JOptionPane.showMessageDialog(null, "La identificación de la falla debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Validaciones de la descripción
+    if (descripIngre.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una descripción de falla","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    // Validar que no sea solo números
+    if (descripIngre.matches("^[0-9]+$")) {
+        JOptionPane.showMessageDialog(null, "La descripción debe ser con caracteres validos");
+        return;
+    }
+    
+    // Validar que no sea solo espacios
+    if (descripIngre.matches("^\\s+$")) {
+        JOptionPane.showMessageDialog(null,"La descripción debe ser con caracteres validos");
+        return;
+    }
+    //Validar que no sea con caracteres especiales.
+    if (!descripIngre.matches(".*[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ].*")) {
+        JOptionPane.showMessageDialog(null,"La descripción debe ser con caracteres validos");
+        return;
+    }
+    int numIdent = Integer.parseInt(ident);
+    boolean encontrado = false;
+    //Primero se eliminan los datos actuales de ese equipo.
+    for (Fallas falla : listaFallas) {
+        if (falla.getIdentFalla() == numIdent) {
+            listaFallas.remove(falla);
+            guardarFallas();
+            encontrado = true;
+            break;
+        }
+    }
+    //Validar que haya una tarea con ese número de tarea.
+    if (!encontrado){
+        JOptionPane.showMessageDialog(null, "No hay una falla registrada con ese número","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    Fallas nuevaFalla = new Fallas(
+        numIdent,                          
+        descripIngre                               
+    );
+    
+    listaFallas.add(nuevaFalla);
+    limpiarCamposTarea(txtIdent,txtDescripcion);
+    }
+    /*
+    Función para eliminar la información de una tarea
+    */
+    private void eliminarFalla(JTextField txtIdent, JTextField txtDescripcion){
+    
+    String ident = txtIdent.getText().trim();
+    //Primero se valida que el campo no este vacio
+    if (ident.isEmpty()) {
+        JOptionPane.showMessageDialog(null, "Por favor digite una identificación de falla","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    //Para evitar errores al pasarlo a int.
+    if (!esNumero(ident)) {
+        JOptionPane.showMessageDialog(null, "La identificación de la falla debe ser un número entero válido","Error", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+    int numIdent = Integer.parseInt(ident);
+    for (Fallas falla : listaFallas) {
+        if (falla.getIdentFalla() == numIdent) {
+            listaFallas.remove(falla);
+            guardarFallas();
+            limpiarCamposTarea(txtIdent,txtDescripcion);
+    }       return;
+        }
+    //Si el programa sigue significa que no se encontro ninguna tarea con ese número de tarea.
+    JOptionPane.showMessageDialog(null, "No hay ninguna falla registrada con ese número","Error", JOptionPane.ERROR_MESSAGE);
+    }
+    /*
+    Función que despliega una miniventana que permite hacer un pequeño CRUD de las tareas.
+    */
+    private void crearFallaNueva(){
+    // Se crea la ventana
+    JFrame ventanaFalla = new JFrame("Gestión de Fallas de los Equipos");
+    ventanaFalla.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+    ventanaFalla.setSize(400, 300);
+    ventanaFalla.setLocationRelativeTo(null);
+    
+    // Panel principal
+    JPanel panelCentral = new JPanel();
+    panelCentral.setLayout(new BoxLayout(panelCentral, BoxLayout.Y_AXIS));
+    
+    // Título
+    JLabel titulo = new JLabel("Fallas de los Equipos", JLabel.CENTER);
+    titulo.setFont(new Font("Arial", Font.BOLD, 16));
+    titulo.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    // Campos de entrada
+    JLabel label1 = new JLabel("Identificación de falla");
+    label1.setFont(new Font("Arial", Font.BOLD, 12));
+    label1.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JTextField txtIdent = new JTextField(20);
+    txtIdent.setMaximumSize(new Dimension(300, 25));
+    txtIdent.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel label2 = new JLabel("Descripción de la falla");
+    label2.setFont(new Font("Arial", Font.BOLD, 12));
+    label2.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JTextField txtDescripcion = new JTextField(20);
+    txtDescripcion.setMaximumSize(new Dimension(300, 25));
+    txtDescripcion.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    // Panel para los botones
+    JPanel panelBotones = new JPanel();
+    panelBotones.setLayout(new BoxLayout(panelBotones, BoxLayout.Y_AXIS));
+    
+    // Crear botones
+    JButton btnRegistrar = new JButton("Registrar");
+    btnRegistrar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            registrarFallaNueva(txtIdent, txtDescripcion);
+        }
+    });
+    JButton btnConsultar = new JButton("Consultar");
+    btnConsultar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            consultarFalla(txtIdent, txtDescripcion);
+        }
+    });
+    JButton btnModificar = new JButton("Modificar");
+    btnModificar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            modificarFalla(txtIdent, txtDescripcion);
+        }
+    });
+    JButton btnEliminar = new JButton("Eliminar");
+    btnEliminar.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            eliminarFalla(txtIdent, txtDescripcion);
+        }
+    });
+    JButton btnVolver = new JButton("Volver");
+    btnVolver.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            ventanaFalla.dispose();
+            ventanaPrinci();
+        }
+    });
+    
+    // Primera fila de botones (Registrar, Consultar, Modificar)
+    JPanel panelFila1 = new JPanel();
+    panelFila1.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 0));
+    panelFila1.add(btnRegistrar);
+    panelFila1.add(btnConsultar);
+    panelFila1.add(btnModificar);
+    
+    // Segunda fila de botones (Eliminar, Volver)
+    JPanel panelFila2 = new JPanel();
+    panelFila2.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 0));
+    panelFila2.add(btnEliminar);
+    panelFila2.add(btnVolver);
+    
+    // Agregar paneles de botones al panel principal de botones
+    panelBotones.add(panelFila1);
+    panelBotones.add(Box.createVerticalStrut(10));
+    panelBotones.add(panelFila2);
+    
+    // Agregar todos los componentes al panel central
+    panelCentral.add(Box.createVerticalStrut(15));
+    panelCentral.add(titulo);
+    panelCentral.add(Box.createVerticalStrut(20));
+    panelCentral.add(label1);
+    panelCentral.add(Box.createVerticalStrut(5));
+    panelCentral.add(txtIdent);
+    panelCentral.add(Box.createVerticalStrut(15));
+    panelCentral.add(label2);
+    panelCentral.add(Box.createVerticalStrut(5));
+    panelCentral.add(txtDescripcion);
+    panelCentral.add(Box.createVerticalStrut(20));
+    panelCentral.add(panelBotones);
+    
+    // Agregar panel principal a la ventana
+    ventanaFalla.add(panelCentral);
+    ventanaFalla.setVisible(true);
+    }
+    /*
+    Función que crea la ventana principal
+    Usada para tomarse como ejemplo en el resto de las ventanas, contiene los 
+    botones para ejecutar las diferentes funciones.
+    */
+    private void ventanaPrinci() {
+        // Se crea la ventana.
+        JFrame ventana = new JFrame("Sistema de Mantenimiento de Equipos");
+        ventana.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        ventana.setSize(400, 350);
+        ventana.setLocationRelativeTo(null); 
+        
+        // Sea crea un panel principal para agregar los elementos.
+        JPanel panelPrincipal = new JPanel();
+        panelPrincipal.setLayout(new BorderLayout(10, 10));
+        panelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        // Se crea el label del titulo
+        JLabel titulo = new JLabel("Sistema de Mantenimiento de Equipos", JLabel.CENTER);
+        titulo.setFont(new Font("Arial", Font.BOLD, 18));
+        
+        
+        // Se crea el panel de los botones
+        JPanel panelBotones = new JPanel();
+        panelBotones.setLayout(new GridLayout(5, 1, 10, 10));
+        
+        // Se crean los 6 botones correspondientes a las funciones del sistema.
+        JButton btnRegistrarEquipo = new JButton("Registro de equipos");
+        JButton btnProgramaMantenimiento = new JButton("Programa de Mantenimiento Preventivo");
+        JButton btnOrdenesMantePreve = new JButton("Órdenes para el mantenimiento preventivo");
+        JButton btnAgregarFallas = new JButton("Fallas de los equipos");
+        JButton btnOrdenesManteCorrec = new JButton("Órdenes para el mantenimiento correctivo");
+        JButton btnReportes = new JButton("Generar Reportes");
+
+        // Se agregan los ActionListener, uno por cada botón.
+        btnRegistrarEquipo.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+            ventana.dispose();
+            registroEquipos(); 
+        }
+        });
+        
+        btnProgramaMantenimiento.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                ventana.dispose();
+                ventanaMante(); 
+            }
+        });
+        btnOrdenesMantePreve.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                ventana.dispose();
+                ventanaOrdenesPreve(); 
+            }
+        });
+        btnAgregarFallas.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                ventana.dispose();
+                crearFallaNueva();
+            }
+        });
+        btnOrdenesManteCorrec.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                JOptionPane.showMessageDialog(ventana, "Función: Ordenes del mantenimiento correctivo");
+            }
+        });
+        btnReportes.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                JOptionPane.showMessageDialog(ventana, "Función: Generar reportes del sistema");
+            }
+        });
+        //Se agregan los botones al panel de botones
+        panelBotones.add(btnRegistrarEquipo);
+        panelBotones.add(btnProgramaMantenimiento);
+        panelBotones.add(btnOrdenesMantePreve);
+        panelBotones.add(btnAgregarFallas);
+        panelBotones.add(btnOrdenesManteCorrec);
+        panelBotones.add(btnReportes);
+        
+        // Se agrega el label y el panel de botones al panel principal
+        panelPrincipal.add(titulo, BorderLayout.NORTH);
+        panelPrincipal.add(panelBotones, BorderLayout.CENTER);
+        
+        //Se agrega el panel principal a los botones
+        ventana.add(panelPrincipal);
+        
+        // La ventana se hace visible
+        ventana.setVisible(true);
+
+    }
+    /*
+    Función para cargar los datos de cada archivo.
+    */
+    private void cargarTodosLosDatos() {
+    cargarTiposEquipo();
+    cargarEquipos();
+    cargarTareas();
+    cargarFallas();
+    cargarFases();
+    cargarOrdenesPreventivo();
+    
+    System.out.println("Todos los datos cargados correctamente");
+    }
+    /*
+    Función principal
+    Llama a la función que muestra la ventana principal.
+    */
+    public static void main(String[] args) {
+    
+    SwingUtilities.invokeLater(new Runnable() {
+        public void run() {
+            Programa2MantenimientoDeEquipos app = new Programa2MantenimientoDeEquipos();
+            app.cargarUltimoId();   
+            app.cargarTiposEquipo();  
+            app.ventanaPrinci(); 
+            app.cargarTodosLosDatos();
+        }
+    });
+    }
+}
+
