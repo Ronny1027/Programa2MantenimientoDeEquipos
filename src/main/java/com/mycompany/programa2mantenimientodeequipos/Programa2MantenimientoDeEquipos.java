@@ -2367,9 +2367,9 @@ public class Programa2MantenimientoDeEquipos {
     }
     int ident = Integer.parseInt(identIngresado);
     boolean encontrado = false;
-    //Primero se eliminan los datos actuales de ese equipo.
-    for (Tareas tarea : listaTareas) {
-        if (tarea.getNumTare() == ident) {
+    // Validar que no exista ya una falla con la misma identificación
+    for (Fallas falla : listaFallas) {
+        if (falla.getIdentFalla() == ident) {
             encontrado = true;
             break;
         }
@@ -2728,4 +2728,3 @@ public class Programa2MantenimientoDeEquipos {
     });
     }
 }
-

@@ -3,12 +3,14 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.mycompany.programa2mantenimientodeequipos;
+import java.io.Serializable;
 
 /**
  *
  * @author ronni
  */
-public class FallasObservadas {
+public class FallasObservadas implements Serializable {
+    private static final long serialVersionUID = 1L;
     private Fallas falla;           // Referencia a la falla del catálogo
     private String causas;          // Causas específicas de esta ocurrencia
     private String accionesTomadas; // Acciones realizadas para esta falla
@@ -53,4 +55,3 @@ public class FallasObservadas {
     
     
 }
-

@@ -3,6 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.mycompany.programa2mantenimientodeequipos;
+import java.io.Serializable;
 
 /**
  *
@@ -15,7 +16,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
 
-public class OrdenesTrabajoPreventivo {
+public class OrdenesTrabajoPreventivo implements Serializable {
+    private static final long serialVersionUID = 1L;
     private int idOrden;
     private Equipos equipo;
     private Fases fase;

@@ -3,12 +3,14 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.mycompany.programa2mantenimientodeequipos;
+import java.io.Serializable;
 
 /**
  *
  * @author ronni
  */
-public class Tareas {
+public class Tareas implements Serializable {
+    private static final long serialVersionUID = 1L;
     private int numTare;
     private String descripcion;
     

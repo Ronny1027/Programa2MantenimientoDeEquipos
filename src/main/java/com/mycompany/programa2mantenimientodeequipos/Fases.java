@@ -3,13 +3,15 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.mycompany.programa2mantenimientodeequipos;
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 /**
  *
  * @author ronni
  */
-public class Fases {
+public class Fases implements Serializable {
+    private static final long serialVersionUID = 1L;
     private Equipos equipo;
     private int numFase;
     private String tipoFrecuencia;
