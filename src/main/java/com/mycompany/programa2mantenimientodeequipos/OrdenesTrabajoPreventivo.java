@@ -59,13 +59,13 @@ public class OrdenesTrabajoPreventivo implements Serializable {
     
     // Cálculo basado en el tipo de frecuencia y medidor
     switch (fase.getTipoFrecuencia()) {
-        case "1. DÍA":
+        case "DÍA":
             return fechaBase.plusDays(fase.getMedidor());
-        case "2. SEMANA":
+        case "SEMANA":
             return fechaBase.plusWeeks(fase.getMedidor());
-        case "3. MES":
+        case "MES":
             return fechaBase.plusMonths(fase.getMedidor());
-        case "4. AÑO":
+        case "AÑO":
             return fechaBase.plusYears(fase.getMedidor());
         default:
             return fechaBase.plusMonths(1);

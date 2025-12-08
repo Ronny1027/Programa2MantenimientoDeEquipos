@@ -132,6 +132,12 @@ public class Fases implements Serializable {
     public void setHorasMante(float horasMante) {
         this.horasMante = horasMante;
     }
+    
+    // Método toString para mostrar la fase
+    public String toString() {
+        return "Fase " + numFase + " - " + tipoFrecuencia + " cada " + medidor + " - Ciclos: " + ciclos;
+    }
+    
     //Sección de validaciones
     //Unicamente se hacen validaciones simples.
     //Se hacen solamente las validaciones necesarias y las que se pueden hacer desde aqui.
@@ -206,6 +212,15 @@ public class Fases implements Serializable {
         }
         return null;
     }
+    
+    // Horas de mantenimiento
+    public String validarHoras() {
+        if (horasMante <= 0) {
+            return "Las horas estimadas deben ser mayores a 0";
+        }
+        return null;
+    }
+    
     // Validación completa de la fase
     public List<String> validarFaseCompleta() {
         List<String> errores = new ArrayList<>();
@@ -213,6 +228,7 @@ public class Fases implements Serializable {
         agregarError(errores, validarPartes());
         agregarError(errores, validarHerramientas());
         agregarError(errores, validarPersonal());
+        agregarError(errores, validarHoras());
         return errores;
     }
     
