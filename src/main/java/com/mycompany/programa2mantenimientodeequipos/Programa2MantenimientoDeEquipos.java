@@ -3811,7 +3811,7 @@ public class Programa2MantenimientoDeEquipos {
     private void ventanaReportes() {
         JFrame ventanaRep = new JFrame("Generar Reportes");
         ventanaRep.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        ventanaRep.setSize(700, 500);
+        ventanaRep.setSize(700, 550);
         ventanaRep.setLocationRelativeTo(null);
         
         JPanel panelPrincipal = new JPanel();
@@ -3823,7 +3823,19 @@ public class Programa2MantenimientoDeEquipos {
         panelPrincipal.add(titulo, BorderLayout.NORTH);
         
         JPanel panelBotones = new JPanel();
-        panelBotones.setLayout(new GridLayout(3, 1, 20, 20));
+        panelBotones.setLayout(new GridLayout(4, 1, 20, 20));
+        
+        JButton btnGeneral = new JButton("Reporte General");
+        btnGeneral.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnGeneral.addActionListener(e -> {
+            ventanaRep.dispose();
+            ReporteDoblePanel reporte = new ReporteDoblePanel(
+                equipos, listaFases, listaOrdenesPreventivo,
+                listaOrdenesCorrectivo, listaTareas, listaFallas
+            );
+            reporte.mostrarReporte();
+            ventanaPrinci();
+        });
         
         JButton btnInventario = new JButton("Reporte de Inventario de Equipos");
         btnInventario.setFont(new Font("Arial", Font.PLAIN, 14));
@@ -3844,6 +3856,7 @@ public class Programa2MantenimientoDeEquipos {
             ventanaPrinci();
         });
         
+        panelBotones.add(btnGeneral);
         panelBotones.add(btnInventario);
         panelBotones.add(btnOperaciones);
         panelBotones.add(btnOrdenes);
@@ -4155,7 +4168,7 @@ public class Programa2MantenimientoDeEquipos {
         // Se crea la ventana.
         JFrame ventana = new JFrame("Sistema de Mantenimiento de Equipos");
         ventana.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        ventana.setSize(700, 500);
+        ventana.setSize(900, 500);
         ventana.setLocationRelativeTo(null); 
         
         // Sea crea un panel principal para agregar los elementos.
@@ -4172,7 +4185,7 @@ public class Programa2MantenimientoDeEquipos {
         JPanel panelBotones = new JPanel();
         panelBotones.setLayout(new GridLayout(2, 3, 20, 20));
         
-        // Se crean los 6 botones correspondientes a las funciones del sistema.
+        // Se crean los 7 botones correspondientes a las funciones del sistema.
         JButton btnRegistrarEquipo = new JButton("Registro de equipos");
         JButton btnProgramaMantenimiento = new JButton("Programa de Mantenimiento Preventivo");
         JButton btnOrdenesMantePreve = new JButton("Órdenes para el mantenimiento preventivo");
