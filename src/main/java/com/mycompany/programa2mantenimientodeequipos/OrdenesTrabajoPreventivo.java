@@ -3,6 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.mycompany.programa2mantenimientodeequipos;
+import java.io.Serializable;
 
 /**
  *
@@ -15,7 +16,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
 
-public class OrdenesTrabajoPreventivo {
+public class OrdenesTrabajoPreventivo implements Serializable {
+    private static final long serialVersionUID = 1L;
     private int idOrden;
     private Equipos equipo;
     private Fases fase;
@@ -57,13 +59,13 @@ public class OrdenesTrabajoPreventivo {
     
     // Cálculo basado en el tipo de frecuencia y medidor
     switch (fase.getTipoFrecuencia()) {
-        case "1. DÍA":
+        case "DÍA":
             return fechaBase.plusDays(fase.getMedidor());
-        case "2. SEMANA":
+        case "SEMANA":
             return fechaBase.plusWeeks(fase.getMedidor());
-        case "3. MES":
+        case "MES":
             return fechaBase.plusMonths(fase.getMedidor());
-        case "4. AÑO":
+        case "AÑO":
             return fechaBase.plusYears(fase.getMedidor());
         default:
             return fechaBase.plusMonths(1);
@@ -177,18 +179,18 @@ public class OrdenesTrabajoPreventivo {
         }
         this.fallasObservadas.add(falla);
     }
+    
     //Constructores finales
     //Rellenan la información relacionada con ellos.
     //Cada constructor cambia el estado de la operación.
     public void iniciarOrden() {
-        this.fechaInicio = LocalDate.now();
+        this.fechaInicio = LocalDate.now(); // Fecha real de inicio
         this.estado = "EN_PROCESO";
     }
     
-   
-    public void finalizarOrden(float horas, int costoManoObra, int costoMateriales, 
+    public void finalizarOrden(LocalDate fechaFin, float horas, int costoManoObra, int costoMateriales, 
                               String observaciones, List<FallasObservadas> fallasObservadas) {
-        this.fechaFinalizacion = LocalDate.now();
+        this.fechaFinalizacion = fechaFin != null ? fechaFin : LocalDate.now();
         this.horasTrabajo = horas;
         this.costoManoObra = costoManoObra;
         this.costoMateriales = costoMateriales;
