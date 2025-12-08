@@ -1628,10 +1628,9 @@ public class Programa2MantenimientoDeEquipos {
             errores.add("Las observaciones deben contener texto válido");
         }
 
-        // 7. Validar lista de fallas observadas (si tienes esta lista)
-        if (modeloFallasObservadas != null && modeloFallasObservadas.isEmpty()) {
-            errores.add("Debe registrar al menos una falla observada");
-        }
+        // 7. Las fallas observadas son opcionales en mantenimiento preventivo
+        // (No se valida como obligatorio)
+        
         //Se revisa la lista de errores
         if (!errores.isEmpty()) {
             String mensajeError = "Errores de validación:\n\n" + String.join("\n", errores);
@@ -1940,7 +1939,7 @@ public class Programa2MantenimientoDeEquipos {
         
         // === PANEL CENTRAL: GRID DE BOTONES ===
         JPanel panelBotones = new JPanel();
-        panelBotones.setLayout(new GridLayout(2, 3, 20, 20));
+        panelBotones.setLayout(new GridLayout(2, 2, 20, 20));
         
         // Botones del menú
         JButton btnAgregarFase = new JButton("Agregar Fase");
@@ -1970,24 +1969,6 @@ public class Programa2MantenimientoDeEquipos {
             }
         });
         
-        JButton btnModificarFase = new JButton("Modificar Fase");
-        btnModificarFase.setFont(new Font("Arial", Font.PLAIN, 14));
-        btnModificarFase.setPreferredSize(new Dimension(150, 80));
-        btnModificarFase.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                JOptionPane.showMessageDialog(ventanaMante, "Función: Modificar Fase", "Info", JOptionPane.INFORMATION_MESSAGE);
-            }
-        });
-        
-        JButton btnEliminarFase = new JButton("Eliminar Fase");
-        btnEliminarFase.setFont(new Font("Arial", Font.PLAIN, 14));
-        btnEliminarFase.setPreferredSize(new Dimension(150, 80));
-        btnEliminarFase.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                JOptionPane.showMessageDialog(ventanaMante, "Función: Eliminar Fase", "Info", JOptionPane.INFORMATION_MESSAGE);
-            }
-        });
-        
         JButton btnVolver = new JButton("Volver");
         btnVolver.setFont(new Font("Arial", Font.PLAIN, 14));
         btnVolver.setPreferredSize(new Dimension(150, 80));
@@ -2002,8 +1983,6 @@ public class Programa2MantenimientoDeEquipos {
         panelBotones.add(btnAgregarFase);
         panelBotones.add(btnCrearTarea);
         panelBotones.add(btnConsultarFases);
-        panelBotones.add(btnModificarFase);
-        panelBotones.add(btnEliminarFase);
         panelBotones.add(btnVolver);
         
         panelPrincipal.add(panelBotones, BorderLayout.CENTER);
@@ -2342,278 +2321,369 @@ public class Programa2MantenimientoDeEquipos {
         
         JFrame ventanaOrde1 = new JFrame("Órdenes de trabajo para el mantenimiento preventivo");
         ventanaOrde1.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        ventanaOrde1.setSize(400, 550);
+        ventanaOrde1.setSize(700, 500);
         ventanaOrde1.setLocationRelativeTo(null); 
         
-        // Sea crea un panel principal para agregar los elementos.
-        JPanel panelCentral = new JPanel();
-        panelCentral.setLayout(new BoxLayout(panelCentral, BoxLayout.Y_AXIS));
-
-        // Se crea el label del titulo
-        JLabel titulo = new JLabel("Órdenes de trabajo para el mantenimiento preventivo");
-        titulo.setFont(new Font("Arial", Font.BOLD, 16));
-        titulo.setAlignmentX(Component.CENTER_ALIGNMENT); 
+        // Panel principal con BorderLayout
+        JPanel panelPrincipal = new JPanel();
+        panelPrincipal.setLayout(new BorderLayout(10, 10));
+        panelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         
-        //Seccion de los labels y textbox de cada elemento.
-        //Identificación del equipo.
-        JLabel label1 = new JLabel("Identificación del equipo");
-        label1.setFont(new Font("Arial", Font.BOLD, 14));
-        label1.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-
+        // === PANEL NORTE: TÍTULO ===
+        JLabel titulo = new JLabel("Órdenes para el Mantenimiento Preventivo", JLabel.CENTER);
+        titulo.setFont(new Font("Arial", Font.BOLD, 18));
+        panelPrincipal.add(titulo, BorderLayout.NORTH);
+        
+        // === PANEL CENTRAL: GRID DE BOTONES ===
+        JPanel panelBotones = new JPanel();
+        panelBotones.setLayout(new GridLayout(2, 3, 20, 20));
+        
+        // Botón Iniciar Orden
+        JButton btnIniciar = new JButton("Iniciar Orden");
+        btnIniciar.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnIniciar.addActionListener(e -> ventanaIniciarOrden(ventanaOrde1));
+        
+        // Botón Terminar Orden
+        JButton btnTerminar = new JButton("Terminar Orden");
+        btnTerminar.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnTerminar.addActionListener(e -> ventanaTerminarOrden(ventanaOrde1));
+        
+        // Botón Cancelar Orden
+        JButton btnCancelar = new JButton("Cancelar Orden");
+        btnCancelar.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnCancelar.addActionListener(e -> ventanaCancelarOrden(ventanaOrde1));
+        
+        // Botón Consultar Órdenes
+        JButton btnConsultar = new JButton("Consultar Órdenes");
+        btnConsultar.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnConsultar.addActionListener(e -> ventanaConsultarOrdenes(ventanaOrde1));
+        
+        // Botón Volver
+        JButton btnVolver = new JButton("Volver");
+        btnVolver.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnVolver.addActionListener(e -> {
+            ventanaOrde1.dispose();
+            ventanaPrinci();
+        });
+        
+        // Agregar botones al grid
+        panelBotones.add(btnIniciar);
+        panelBotones.add(btnTerminar);
+        panelBotones.add(btnCancelar);
+        panelBotones.add(btnConsultar);
+        panelBotones.add(btnVolver);
+        
+        panelPrincipal.add(panelBotones, BorderLayout.CENTER);
+        ventanaOrde1.add(panelPrincipal);
+        ventanaOrde1.setVisible(true);
+    }
+    
+    // Ventana modal para generar órdenes de trabajo
+    private void ventanaGenerarOrdenes(JFrame parent) {
+        JOptionPane.showMessageDialog(parent, 
+            "Las órdenes se generan automáticamente al crear una fase.\n" +
+            "Consulte las órdenes generadas en 'Consultar Órdenes'.", 
+            "Generar Órdenes", 
+            JOptionPane.INFORMATION_MESSAGE);
+    }
+    
+    // Ventana modal para iniciar una orden de trabajo
+    private void ventanaIniciarOrden(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Iniciar Orden de Trabajo", true);
+        dialog.setSize(400, 250);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel lblIdent = new JLabel("Identificación del Equipo:");
+        lblIdent.setAlignmentX(Component.LEFT_ALIGNMENT);
         JTextField txtIdent = new JTextField(20);
-        txtIdent.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtIdent.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtIdent.setMaximumSize(new Dimension(300, 25));
+        txtIdent.setAlignmentX(Component.LEFT_ALIGNMENT);
         
-        //Fase del mantenimiento.
-        JLabel label2 = new JLabel("Fase del mantenimiento");
-        label2.setFont(new Font("Arial", Font.BOLD, 14));
-        label2.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-        
+        JLabel lblFase = new JLabel("Número de Fase:");
+        lblFase.setAlignmentX(Component.LEFT_ALIGNMENT);
         JTextField txtFase = new JTextField(20);
-        txtFase.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtFase.setAlignmentX(Component.CENTER_ALIGNMENT);
-
+        txtFase.setMaximumSize(new Dimension(300, 25));
+        txtFase.setAlignmentX(Component.LEFT_ALIGNMENT);
         
-        //Cantidad de ciclos.
-        JLabel label4 = new JLabel("Fecha real de finalización (yyyy-MM-dd)");
-        label4.setFont(new Font("Arial", Font.BOLD, 14));
-        label4.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnIniciar = new JButton("Iniciar");
+        btnIniciar.addActionListener(e -> {
+            iniciarOrden(txtIdent, txtFase);
+            dialog.dispose();
+        });
+        
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnIniciar);
+        panelBotones.add(btnCancelar);
+        
+        panel.add(lblIdent);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtIdent);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(lblFase);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtFase);
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(panelBotones);
+        
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+    
+    // Ventana modal para terminar una orden de trabajo
+    private void ventanaTerminarOrden(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Terminar Orden de Trabajo", true);
+        dialog.setSize(500, 700);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panelPrincipal = new JPanel();
+        panelPrincipal.setLayout(new BoxLayout(panelPrincipal, BoxLayout.Y_AXIS));
+        panelPrincipal.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        
+        // Identificación del equipo
+        JLabel lblIdent = new JLabel("Identificación del Equipo:");
+        JTextField txtIdent = new JTextField(20);
+        txtIdent.setMaximumSize(new Dimension(400, 25));
+        
+        // Fase
+        JLabel lblFase = new JLabel("Número de Fase:");
+        JTextField txtFase = new JTextField(20);
+        txtFase.setMaximumSize(new Dimension(400, 25));
+        
+        // Fecha de finalización
+        JLabel lblFechaFin = new JLabel("Fecha de Finalización (yyyy-MM-dd):");
         JTextField txtFechaFin = new JTextField(20);
-        txtFechaFin.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtFechaFin.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtFechaFin.setMaximumSize(new Dimension(400, 25));
         
-        //Tareas.
-        JLabel label5 = new JLabel("Horas de trabajo");
-        label5.setFont(new Font("Arial", Font.BOLD, 14));
-        label5.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-        
+        // Horas de trabajo
+        JLabel lblHoras = new JLabel("Horas de Trabajo:");
         JTextField txtHoras = new JTextField(20);
-        txtHoras.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtHoras.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtHoras.setMaximumSize(new Dimension(400, 25));
         
-        //Partes.
-        JLabel label6 = new JLabel("Costo de mano de obra");
-        label6.setFont(new Font("Arial", Font.BOLD, 14));
-        label6.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-
+        // Costo de mano de obra
+        JLabel lblCostoMano = new JLabel("Costo de Mano de Obra:");
         JTextField txtCostoMano = new JTextField(20);
-        txtCostoMano.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtCostoMano.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtCostoMano.setMaximumSize(new Dimension(400, 25));
         
-        //Partes.
-        JLabel label7 = new JLabel("Costo de equipo y materiales");
-        label7.setFont(new Font("Arial", Font.BOLD, 14));
-        label7.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-
+        // Costo de equipo y materiales
+        JLabel lblCostoEqui = new JLabel("Costo de Equipo y Materiales:");
         JTextField txtCostoEqui = new JTextField(20);
-        txtCostoEqui.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtCostoEqui.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtCostoEqui.setMaximumSize(new Dimension(400, 25));
         
-        //Observaciones.
-        JLabel label8 = new JLabel("Observaciones(Notas del personal)");
-        label8.setFont(new Font("Arial", Font.BOLD, 14));
-        label8.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-
+        // Observaciones
+        JLabel lblObserva = new JLabel("Observaciones:");
         JTextField txtObserva = new JTextField(20);
-        txtObserva.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtObserva.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtObserva.setMaximumSize(new Dimension(400, 25));
         
-        //Falla.
-        JLabel label9 = new JLabel("Falla");
-        label9.setFont(new Font("Arial", Font.BOLD, 14));
-        label9.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-        
-
-        JComboBox<Fallas> comboFallas= new JComboBox<>();
+        // Fallas observadas
+        JLabel lblFalla = new JLabel("Falla:");
+        JComboBox<Fallas> comboFallas = new JComboBox<>();
         for (Fallas falla : listaFallas) {
             comboFallas.addItem(falla);
         }
-        comboFallas.setMaximumSize(new Dimension(200, 25));
-        comboFallas.setAlignmentX(Component.CENTER_ALIGNMENT);
+        comboFallas.setMaximumSize(new Dimension(400, 25));
         
-        //Causas de la falla.
-        JLabel label10 = new JLabel("Causas de la falla");
-        label10.setFont(new Font("Arial", Font.BOLD, 14));
-        label10.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-
+        JLabel lblCausas = new JLabel("Causas de la Falla:");
         JTextField txtCaus = new JTextField(20);
-        txtCaus.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtCaus.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtCaus.setMaximumSize(new Dimension(400, 25));
         
-        //Acciones tomadas.
-        JLabel label11 = new JLabel("Acciones tomadas");
-        label11.setFont(new Font("Arial", Font.BOLD, 14));
-        label11.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-
+        JLabel lblAcciones = new JLabel("Acciones Tomadas:");
         JTextField txtAccio = new JTextField(20);
-        txtAccio.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtAccio.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtAccio.setMaximumSize(new Dimension(400, 25));
         
-        //Motivo de la cancelación.
-        JLabel label12 = new JLabel("Motivo de la cancelación");
-        label12.setFont(new Font("Arial", Font.BOLD, 14));
-        label12.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
-
-        JTextField txtMotivo = new JTextField(20);
-        txtMotivo.setMaximumSize(new Dimension(200, 25)); // Tamaño máximo
-        txtMotivo.setAlignmentX(Component.CENTER_ALIGNMENT);
-        
-        //Se agregan todos los elementos al panel central
-        panelCentral.add(titulo);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-
-        // --- Iniciar / Consultar orden ---
-        JPanel panelInicio = new JPanel();
-        panelInicio.setLayout(new BoxLayout(panelInicio, BoxLayout.Y_AXIS));
-        panelInicio.setBorder(BorderFactory.createTitledBorder("Iniciar / Consultar orden"));
-        panelInicio.add(label1);
-        panelInicio.add(Box.createVerticalStrut(5));
-        panelInicio.add(txtIdent);
-        panelInicio.add(Box.createVerticalStrut(10)); // Espacio
-        panelInicio.add(label2);
-        panelInicio.add(Box.createVerticalStrut(5));
-        panelInicio.add(txtFase);
-        panelInicio.add(Box.createVerticalStrut(10)); // Espacio
-
-        JButton btnIniciar = new JButton("Iniciar orden");
-        btnIniciar.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                iniciarOrden(txtIdent, txtFase); 
-            }
-        });
-        JButton btnConsultar = new JButton("Consultar orden");
-        btnConsultar.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                consultarOrden(txtIdent, txtFase, txtFechaFin, txtHoras, txtCostoMano, txtCostoEqui, txtObserva);
-            }
-        });
-        JPanel filaInicio = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
-        filaInicio.add(btnIniciar);
-        filaInicio.add(btnConsultar);
-        panelInicio.add(filaInicio);
-
-        // --- Terminar / Modificar orden ---
-        JPanel panelTerminar = new JPanel();
-        panelTerminar.setLayout(new BoxLayout(panelTerminar, BoxLayout.Y_AXIS));
-        panelTerminar.setBorder(BorderFactory.createTitledBorder("Terminar / Modificar orden"));
-        panelTerminar.add(label4);
-        panelTerminar.add(Box.createVerticalStrut(5));
-        panelTerminar.add(txtFechaFin);
-        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
-        panelTerminar.add(label5);
-        panelTerminar.add(Box.createVerticalStrut(5));
-        panelTerminar.add(txtHoras);
-        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
-        panelTerminar.add(label6);
-        panelTerminar.add(Box.createVerticalStrut(5));
-        panelTerminar.add(txtCostoMano);
-        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
-        panelTerminar.add(label7);
-        panelTerminar.add(Box.createVerticalStrut(5));
-        panelTerminar.add(txtCostoEqui);
-        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
-        panelTerminar.add(label8);
-        panelTerminar.add(Box.createVerticalStrut(5));
-        panelTerminar.add(txtObserva);
-        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
-        panelTerminar.add(label9);
-        panelTerminar.add(Box.createVerticalStrut(5));
-        panelTerminar.add(comboFallas);
-        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
-        panelTerminar.add(label10);
-        panelTerminar.add(Box.createVerticalStrut(5));
-        panelTerminar.add(txtCaus);
-        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
-        panelTerminar.add(label11);
-        panelTerminar.add(Box.createVerticalStrut(5));
-        panelTerminar.add(txtAccio);
-        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
-
-        JButton btnAgreFalla = new JButton("Agregar falla");
-        btnAgreFalla.addActionListener(new ActionListener() {
-        public void actionPerformed(ActionEvent e) {
-            agregarFallaObservada(comboFallas, txtCaus, txtAccio);
-        }
-        });
-        JButton btnEliminarFalla = new JButton("Eliminar falla");
-        btnEliminarFalla.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                eliminarFallaObservada();
-            }
-        });
-
+        // Lista de fallas observadas
         modeloFallasObservadas = new DefaultListModel<>();
         listaFallasObservadas = new JList<>(modeloFallasObservadas);
-        listaFallasObservadas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         scrollFallasObservadas = new JScrollPane(listaFallasObservadas);
-        scrollFallasObservadas.setPreferredSize(new Dimension(350, 120));
+        scrollFallasObservadas.setPreferredSize(new Dimension(400, 100));
+        scrollFallasObservadas.setMaximumSize(new Dimension(400, 100));
         scrollFallasObservadas.setBorder(BorderFactory.createTitledBorder("Fallas Observadas"));
-
-        JPanel filaFallas = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
-        filaFallas.add(btnAgreFalla);
-        filaFallas.add(btnEliminarFalla);
-
-        JButton btnTerminar = new JButton("Terminar orden");
-        btnTerminar.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                terminarOrden(txtIdent, txtFase, txtFechaFin,txtHoras,
-                                txtCostoMano, txtCostoEqui,txtObserva); 
-            }
+        
+        // Botones para fallas
+        JPanel panelFallas = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnAgregarFalla = new JButton("Agregar Falla");
+        btnAgregarFalla.addActionListener(e -> agregarFallaObservada(comboFallas, txtCaus, txtAccio));
+        
+        JButton btnEliminarFalla = new JButton("Eliminar Falla");
+        btnEliminarFalla.addActionListener(e -> eliminarFallaObservada());
+        
+        panelFallas.add(btnAgregarFalla);
+        panelFallas.add(btnEliminarFalla);
+        
+        // Botones principales
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnTerminar = new JButton("Terminar");
+        btnTerminar.addActionListener(e -> {
+            terminarOrden(txtIdent, txtFase, txtFechaFin, txtHoras, txtCostoMano, txtCostoEqui, txtObserva);
+            dialog.dispose();
         });
-        JButton btnModificar = new JButton("Modificar datos de orden");
-        btnModificar.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                modificarOrden(txtIdent, txtFase, txtFechaFin, txtHoras, txtCostoMano, txtCostoEqui, txtObserva);
-            }
-        });
-        JPanel filaTerminar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
-        filaTerminar.add(btnTerminar);
-        filaTerminar.add(btnModificar);
-
-        panelTerminar.add(filaFallas);
-        panelTerminar.add(Box.createVerticalStrut(10));
-        panelTerminar.add(scrollFallasObservadas);
-        panelTerminar.add(Box.createVerticalStrut(10));
-        panelTerminar.add(filaTerminar);
-
-        // --- Cancelar orden ---
-        JPanel panelCancelar = new JPanel();
-        panelCancelar.setLayout(new BoxLayout(panelCancelar, BoxLayout.Y_AXIS));
-        panelCancelar.setBorder(BorderFactory.createTitledBorder("Cancelar orden"));
-        panelCancelar.add(label12);
-        panelCancelar.add(Box.createVerticalStrut(5));
-        panelCancelar.add(txtMotivo);
-        panelCancelar.add(Box.createVerticalStrut(10));
-        JButton btnCancelar = new JButton("Cancelar orden");
-        btnCancelar.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                cancelarOrden(txtIdent, txtFase, txtMotivo); 
-            }
-        });
-        panelCancelar.add(btnCancelar);
-
-        JButton btnVolver = new JButton("Volver");
-        btnVolver.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                ventanaOrde1.dispose();
-                ventanaPrinci(); 
-            }
-        });
-
-        panelCentral.add(panelInicio);
-        panelCentral.add(Box.createVerticalStrut(10));
-        panelCentral.add(panelTerminar);
-        panelCentral.add(Box.createVerticalStrut(10));
-        panelCentral.add(panelCancelar);
-        panelCentral.add(Box.createVerticalStrut(10));
-        panelCentral.add(btnVolver);
-
-        JScrollPane scrollPane = new JScrollPane(panelCentral);
+        
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnTerminar);
+        panelBotones.add(btnCancelar);
+        
+        // Agregar componentes al panel
+        panelPrincipal.add(lblIdent);
+        panelPrincipal.add(txtIdent);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblFase);
+        panelPrincipal.add(txtFase);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblFechaFin);
+        panelPrincipal.add(txtFechaFin);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblHoras);
+        panelPrincipal.add(txtHoras);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblCostoMano);
+        panelPrincipal.add(txtCostoMano);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblCostoEqui);
+        panelPrincipal.add(txtCostoEqui);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblObserva);
+        panelPrincipal.add(txtObserva);
+        panelPrincipal.add(Box.createVerticalStrut(15));
+        panelPrincipal.add(lblFalla);
+        panelPrincipal.add(comboFallas);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblCausas);
+        panelPrincipal.add(txtCaus);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblAcciones);
+        panelPrincipal.add(txtAccio);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(panelFallas);
+        panelPrincipal.add(scrollFallasObservadas);
+        panelPrincipal.add(Box.createVerticalStrut(15));
+        panelPrincipal.add(panelBotones);
+        
+        JScrollPane scrollPane = new JScrollPane(panelPrincipal);
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-        ventanaOrde1.add(scrollPane);
-        ventanaOrde1.setVisible(true);
+        dialog.add(scrollPane);
+        dialog.setVisible(true);
+    }
+    
+    // Ventana modal para cancelar una orden de trabajo
+    private void ventanaCancelarOrden(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Cancelar Orden de Trabajo", true);
+        dialog.setSize(400, 300);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel lblIdent = new JLabel("Identificación del Equipo:");
+        lblIdent.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField txtIdent = new JTextField(20);
+        txtIdent.setMaximumSize(new Dimension(300, 25));
+        txtIdent.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JLabel lblFase = new JLabel("Número de Fase:");
+        lblFase.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField txtFase = new JTextField(20);
+        txtFase.setMaximumSize(new Dimension(300, 25));
+        txtFase.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JLabel lblMotivo = new JLabel("Motivo de Cancelación:");
+        lblMotivo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField txtMotivo = new JTextField(20);
+        txtMotivo.setMaximumSize(new Dimension(300, 25));
+        txtMotivo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnCancelarOrden = new JButton("Cancelar Orden");
+        btnCancelarOrden.addActionListener(e -> {
+            cancelarOrden(txtIdent, txtFase, txtMotivo);
+            dialog.dispose();
+        });
+        
+        JButton btnCerrar = new JButton("Cerrar");
+        btnCerrar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnCancelarOrden);
+        panelBotones.add(btnCerrar);
+        
+        panel.add(lblIdent);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtIdent);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(lblFase);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtFase);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(lblMotivo);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtMotivo);
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(panelBotones);
+        
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+    
+    // Ventana modal para consultar órdenes de trabajo
+    private void ventanaConsultarOrdenes(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Consultar Órdenes de Trabajo", true);
+        dialog.setSize(600, 500);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel lblIdent = new JLabel("Identificación del Equipo:");
+        lblIdent.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField txtIdent = new JTextField(20);
+        txtIdent.setMaximumSize(new Dimension(500, 25));
+        txtIdent.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JLabel lblFase = new JLabel("Número de Fase:");
+        lblFase.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField txtFase = new JTextField(20);
+        txtFase.setMaximumSize(new Dimension(500, 25));
+        txtFase.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnConsultar = new JButton("Consultar");
+        btnConsultar.addActionListener(e -> {
+            // Crear campos temporales para la función consultarOrden existente
+            JTextField txtFechaFin = new JTextField();
+            JTextField txtHoras = new JTextField();
+            JTextField txtCostoMano = new JTextField();
+            JTextField txtCostoEqui = new JTextField();
+            JTextField txtObserva = new JTextField();
+            
+            consultarOrden(txtIdent, txtFase, txtFechaFin, txtHoras, txtCostoMano, txtCostoEqui, txtObserva);
+        });
+        
+        JButton btnCerrar = new JButton("Cerrar");
+        btnCerrar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnConsultar);
+        panelBotones.add(btnCerrar);
+        
+        panel.add(lblIdent);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtIdent);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(lblFase);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtFase);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(panelBotones);
+        
+        dialog.add(panel);
+        dialog.setVisible(true);
     }
     private void registrarFallaNueva(JTextField txtIdent, JTextField txtDescripcion){
     String identIngresado = txtIdent.getText().trim();
