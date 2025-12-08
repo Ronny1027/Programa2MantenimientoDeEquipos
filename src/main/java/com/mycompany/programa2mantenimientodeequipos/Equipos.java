@@ -419,12 +419,8 @@ public class Equipos implements Serializable {
         }
     }
     
- 
-        
-    
-    
-    
-    
-    
-    
+    public String toString() {
+        return identificacion + " - " + descripcion + " - " + tipoEquipo + 
+               " - " + fabricante + " - " + serie;
+    }
 }

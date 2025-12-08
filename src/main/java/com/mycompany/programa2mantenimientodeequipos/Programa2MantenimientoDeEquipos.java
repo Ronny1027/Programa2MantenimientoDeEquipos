@@ -8,6 +8,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.ItemListener;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -3801,6 +3802,355 @@ public class Programa2MantenimientoDeEquipos {
     Usada para tomarse como ejemplo en el resto de las ventanas, contiene los 
     botones para ejecutar las diferentes funciones.
     */
+    
+    // ==================== SISTEMA DE REPORTES ====================
+    
+    /*
+    Ventana principal para seleccionar el tipo de reporte a generar
+    */
+    private void ventanaReportes() {
+        JFrame ventanaRep = new JFrame("Generar Reportes");
+        ventanaRep.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        ventanaRep.setSize(700, 500);
+        ventanaRep.setLocationRelativeTo(null);
+        
+        JPanel panelPrincipal = new JPanel();
+        panelPrincipal.setLayout(new BorderLayout(10, 10));
+        panelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel titulo = new JLabel("Generador de Reportes", JLabel.CENTER);
+        titulo.setFont(new Font("Arial", Font.BOLD, 18));
+        panelPrincipal.add(titulo, BorderLayout.NORTH);
+        
+        JPanel panelBotones = new JPanel();
+        panelBotones.setLayout(new GridLayout(3, 1, 20, 20));
+        
+        JButton btnInventario = new JButton("Reporte de Inventario de Equipos");
+        btnInventario.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnInventario.addActionListener(e -> ventanaReporteInventario(ventanaRep));
+        
+        JButton btnOperaciones = new JButton("Reporte de Operaciones de Mantenimiento");
+        btnOperaciones.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnOperaciones.addActionListener(e -> ventanaReporteOperaciones(ventanaRep));
+        
+        JButton btnOrdenes = new JButton("Reporte de Órdenes de Trabajo");
+        btnOrdenes.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnOrdenes.addActionListener(e -> ventanaReporteOrdenes(ventanaRep));
+        
+        JButton btnVolver = new JButton("Volver");
+        btnVolver.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnVolver.addActionListener(e -> {
+            ventanaRep.dispose();
+            ventanaPrinci();
+        });
+        
+        panelBotones.add(btnInventario);
+        panelBotones.add(btnOperaciones);
+        panelBotones.add(btnOrdenes);
+        
+        panelPrincipal.add(panelBotones, BorderLayout.CENTER);
+        
+        JPanel panelVolver = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        panelVolver.add(btnVolver);
+        panelPrincipal.add(panelVolver, BorderLayout.SOUTH);
+        
+        ventanaRep.add(panelPrincipal);
+        ventanaRep.setVisible(true);
+    }
+    
+    // Ventana para seleccionar opciones del reporte de inventario
+    private void ventanaReporteInventario(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Reporte de Inventario", true);
+        dialog.setSize(500, 350);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel lblOpcion = new JLabel("Seleccione opción de impresión:");
+        JRadioButton rb1 = new JRadioButton("Un equipo (sin componentes)", true);
+        JRadioButton rb2 = new JRadioButton("Un equipo (con tareas del sistema)");
+        JRadioButton rb3 = new JRadioButton("Todos los equipos (con tareas del sistema)");
+        
+        ButtonGroup grupo = new ButtonGroup();
+        grupo.add(rb1);
+        grupo.add(rb2);
+        grupo.add(rb3);
+        
+        // ComboBox para seleccionar equipo
+        JLabel lblEquipo = new JLabel("Seleccione un equipo:");
+        JComboBox<Equipos> comboEquipos = new JComboBox<>();
+        for (Equipos e : equipos) {
+            comboEquipos.addItem(e);
+        }
+        comboEquipos.setEnabled(true);
+        
+        // Listener para habilitar/deshabilitar el combo
+        ItemListener listenerOpcion = e -> {
+            boolean habilitarCombo = rb1.isSelected() || rb2.isSelected();
+            comboEquipos.setEnabled(habilitarCombo);
+            lblEquipo.setEnabled(habilitarCombo);
+        };
+        rb1.addItemListener(listenerOpcion);
+        rb2.addItemListener(listenerOpcion);
+        rb3.addItemListener(listenerOpcion);
+        
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnGenerar = new JButton("Generar PDF");
+        btnGenerar.addActionListener(e -> {
+            int opcion = rb1.isSelected() ? 1 : rb2.isSelected() ? 2 : 3;
+            
+            if ((opcion == 1 || opcion == 2) && equipos.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "No hay equipos registrados", 
+                    "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            if (opcion == 1 || opcion == 2) {
+                List<Equipos> equipoSeleccionado = new ArrayList<>();
+                equipoSeleccionado.add((Equipos) comboEquipos.getSelectedItem());
+                generarReporteInventario(opcion, equipoSeleccionado);
+            } else {
+                generarReporteInventario(opcion, equipos);
+            }
+            dialog.dispose();
+        });
+        
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnGenerar);
+        panelBotones.add(btnCancelar);
+        
+        panel.add(lblOpcion);
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(rb1);
+        panel.add(rb2);
+        panel.add(rb3);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(lblEquipo);
+        panel.add(comboEquipos);
+        panel.add(Box.createVerticalGlue());
+        panel.add(panelBotones);
+        
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+    
+    // Ventana para seleccionar opciones del reporte de operaciones
+    private void ventanaReporteOperaciones(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Reporte de Operaciones", true);
+        dialog.setSize(500, 400);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel lblOpcion = new JLabel("Seleccione opción de impresión:");
+        JRadioButton rb1 = new JRadioButton("Un equipo (sin componentes)", true);
+        JRadioButton rb2 = new JRadioButton("Un equipo (con tareas del sistema)");
+        JRadioButton rb3 = new JRadioButton("Todos los equipos (con tareas del sistema)");
+        
+        ButtonGroup grupo = new ButtonGroup();
+        grupo.add(rb1);
+        grupo.add(rb2);
+        grupo.add(rb3);
+        
+        // ComboBox para seleccionar equipo
+        JLabel lblEquipo = new JLabel("Seleccione un equipo:");
+        JComboBox<Equipos> comboEquipos = new JComboBox<>();
+        for (Equipos e : equipos) {
+            comboEquipos.addItem(e);
+        }
+        comboEquipos.setEnabled(true);
+        
+        // Listener para habilitar/deshabilitar el combo
+        ItemListener listenerOpcion = e -> {
+            boolean habilitarCombo = rb1.isSelected() || rb2.isSelected();
+            comboEquipos.setEnabled(habilitarCombo);
+            lblEquipo.setEnabled(habilitarCombo);
+        };
+        rb1.addItemListener(listenerOpcion);
+        rb2.addItemListener(listenerOpcion);
+        rb3.addItemListener(listenerOpcion);
+        
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnGenerar = new JButton("Generar PDF");
+        btnGenerar.addActionListener(e -> {
+            int opcion = rb1.isSelected() ? 1 : rb2.isSelected() ? 2 : 3;
+            
+            if ((opcion == 1 || opcion == 2) && equipos.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "No hay equipos registrados", 
+                    "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            if (opcion == 1 || opcion == 2) {
+                List<Equipos> equipoSeleccionado = new ArrayList<>();
+                equipoSeleccionado.add((Equipos) comboEquipos.getSelectedItem());
+                generarReporteOperaciones(opcion, equipoSeleccionado);
+            } else {
+                generarReporteOperaciones(opcion, equipos);
+            }
+            dialog.dispose();
+        });
+        
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnGenerar);
+        panelBotones.add(btnCancelar);
+        
+        panel.add(lblOpcion);
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(rb1);
+        panel.add(rb2);
+        panel.add(rb3);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(lblEquipo);
+        panel.add(comboEquipos);
+        panel.add(Box.createVerticalGlue());
+        panel.add(panelBotones);
+        
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+    
+    // Ventana para seleccionar opciones del reporte de órdenes
+    private void ventanaReporteOrdenes(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Reporte de Órdenes de Trabajo", true);
+        dialog.setSize(500, 450);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        // Estado de órdenes
+        JLabel lblEstado = new JLabel("Estado de las órdenes:");
+        JRadioButton rbEstadoPendientes = new JRadioButton("Pendientes", true);
+        JRadioButton rbEstadoTerminadas = new JRadioButton("Terminadas");
+        JRadioButton rbEstadoCanceladas = new JRadioButton("Canceladas");
+        JRadioButton rbEstadoTodas = new JRadioButton("Todas");
+        
+        ButtonGroup grupoEstado = new ButtonGroup();
+        grupoEstado.add(rbEstadoPendientes);
+        grupoEstado.add(rbEstadoTerminadas);
+        grupoEstado.add(rbEstadoCanceladas);
+        grupoEstado.add(rbEstadoTodas);
+        
+        // Tipo de órdenes
+        JLabel lblTipo = new JLabel("Órdenes incluidas:");
+        JRadioButton rbTipoPreventivo = new JRadioButton("Mantenimiento preventivo", true);
+        JRadioButton rbTipoCorrectivo = new JRadioButton("Mantenimiento correctivo");
+        JRadioButton rbTipoAmbos = new JRadioButton("Ambos");
+        
+        ButtonGroup grupoTipo = new ButtonGroup();
+        grupoTipo.add(rbTipoPreventivo);
+        grupoTipo.add(rbTipoCorrectivo);
+        grupoTipo.add(rbTipoAmbos);
+        
+        // Fechas
+        JLabel lblFechas = new JLabel("Fechas (yyyy-MM-dd):");
+        JTextField txtDesde = new JTextField("2020-01-01", 20);
+        JTextField txtHasta = new JTextField("2099-12-31", 20);
+        
+        JPanel panelFechas = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        panelFechas.add(new JLabel("Desde:"));
+        panelFechas.add(txtDesde);
+        panelFechas.add(new JLabel("Hasta:"));
+        panelFechas.add(txtHasta);
+        
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnGenerar = new JButton("Generar PDF");
+        btnGenerar.addActionListener(e -> {
+            int opcionEstado = rbEstadoPendientes.isSelected() ? 1 : 
+                              rbEstadoTerminadas.isSelected() ? 2 :
+                              rbEstadoCanceladas.isSelected() ? 3 : 4;
+            int opcionTipo = rbTipoPreventivo.isSelected() ? 1 :
+                            rbTipoCorrectivo.isSelected() ? 2 : 3;
+            
+            try {
+                LocalDate desde = LocalDate.parse(txtDesde.getText().trim());
+                LocalDate hasta = LocalDate.parse(txtHasta.getText().trim());
+                generarReporteOrdenes(opcionEstado, opcionTipo, desde, hasta);
+                dialog.dispose();
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dialog, "Error en formato de fechas. Use yyyy-MM-dd", 
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnGenerar);
+        panelBotones.add(btnCancelar);
+        
+        panel.add(lblEstado);
+        panel.add(rbEstadoPendientes);
+        panel.add(rbEstadoTerminadas);
+        panel.add(rbEstadoCanceladas);
+        panel.add(rbEstadoTodas);
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(lblTipo);
+        panel.add(rbTipoPreventivo);
+        panel.add(rbTipoCorrectivo);
+        panel.add(rbTipoAmbos);
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(lblFechas);
+        panel.add(panelFechas);
+        panel.add(Box.createVerticalGlue());
+        panel.add(panelBotones);
+        
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+    
+    // Funciones para generar reportes
+    private void generarReporteInventario(int opcion, List<Equipos> equiposAMostrar) {
+        try {
+            String rutaSalida = System.getProperty("user.home") + "/ReporteInventario.pdf";
+            GeneradorReportes generador = new GeneradorReportes();
+            generador.generarReporteInventario(rutaSalida, equiposAMostrar, opcion, listaTareas);
+            JOptionPane.showMessageDialog(null, "Reporte generado en:\n" + rutaSalida, 
+                "Éxito", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(null, "Error al generar el reporte: " + ex.getMessage(), 
+                "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void generarReporteOperaciones(int opcion, List<Equipos> equiposAMostrar) {
+        try {
+            String rutaSalida = System.getProperty("user.home") + "/ReporteOperaciones.pdf";
+            GeneradorReportes generador = new GeneradorReportes();
+            generador.generarReporteOperacionesMantenimiento(rutaSalida, equiposAMostrar, listaTareas, listaFases,
+                listaOrdenesPreventivo, listaOrdenesCorrectivo, opcion);
+            JOptionPane.showMessageDialog(null, "Reporte generado en:\n" + rutaSalida,
+                "Éxito", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(null, "Error al generar el reporte: " + ex.getMessage(),
+                "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void generarReporteOrdenes(int estadoOpcion, int tipoOpcion, LocalDate desde, LocalDate hasta) {
+        try {
+            String rutaSalida = System.getProperty("user.home") + "/ReporteOrdenes.pdf";
+            GeneradorReportes generador = new GeneradorReportes();
+            generador.generarReporteOrdenesTrabajo(rutaSalida, listaOrdenesPreventivo, 
+                listaOrdenesCorrectivo, estadoOpcion, tipoOpcion, desde, hasta);
+            JOptionPane.showMessageDialog(null, "Reporte generado en:\n" + rutaSalida,
+                "Éxito", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(null, "Error al generar el reporte: " + ex.getMessage(),
+                "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
     private void ventanaPrinci() {
         // Se crea la ventana.
         JFrame ventana = new JFrame("Sistema de Mantenimiento de Equipos");
@@ -3864,7 +4214,8 @@ public class Programa2MantenimientoDeEquipos {
         });
         btnReportes.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                JOptionPane.showMessageDialog(ventana, "Función: Generar reportes del sistema");
+                ventana.dispose();
+                ventanaReportes();
             }
         });
         //Se agregan los botones al panel de botones
