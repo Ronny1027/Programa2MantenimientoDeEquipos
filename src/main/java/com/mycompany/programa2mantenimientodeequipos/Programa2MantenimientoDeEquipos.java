@@ -2021,6 +2021,13 @@ public class Programa2MantenimientoDeEquipos {
         ventanaFase.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         ventanaFase.setSize(500, 700);
         ventanaFase.setLocationRelativeTo(null);
+
+        // Inicializa la lista de tareas seleccionadas para esta ventana
+        modeloTareasSeleccionadas = new DefaultListModel<>();
+        listaTareasSeleccionadas = new JList<>(modeloTareasSeleccionadas);
+        listaTareasSeleccionadas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        scrollTareas = new JScrollPane(listaTareasSeleccionadas);
+        scrollTareas.setPreferredSize(new Dimension(300, 140));
         
         // Panel principal
         JPanel panelPrincipal = new JPanel();
@@ -2129,6 +2136,49 @@ public class Programa2MantenimientoDeEquipos {
         panelPrincipal.add(label8);
         panelPrincipal.add(Box.createVerticalStrut(5));
         panelPrincipal.add(txtHoras);
+        panelPrincipal.add(Box.createVerticalStrut(15));
+
+        // --- Tareas disponibles / seleccionadas ---
+        JLabel labelTareas = new JLabel("Tareas disponibles");
+        labelTareas.setFont(new Font("Arial", Font.BOLD, 12));
+        labelTareas.setAlignmentX(Component.CENTER_ALIGNMENT);
+        Tareas[] tareasArray = listaTareas.toArray(new Tareas[0]);
+        JComboBox<Tareas> comboTareas = new JComboBox<>(tareasArray);
+        comboTareas.setMaximumSize(new Dimension(300, 25));
+        comboTareas.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JButton btnAgregarTarea = new JButton("Agregar tarea a fase");
+        btnAgregarTarea.setEnabled(!listaTareas.isEmpty());
+        btnAgregarTarea.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                asignarTarea(comboTareas);
+            }
+        });
+
+        JButton btnEliminarTarea = new JButton("Eliminar Tarea Seleccionada");
+        btnEliminarTarea.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                eliminarTareaSeleccionada();
+            }
+        });
+
+        JPanel panelBotonesTareas = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        panelBotonesTareas.add(btnAgregarTarea);
+        panelBotonesTareas.add(btnEliminarTarea);
+
+        JLabel labelTareasSel = new JLabel("Tareas Seleccionadas");
+        labelTareasSel.setFont(new Font("Arial", Font.BOLD, 12));
+        labelTareasSel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        scrollTareas.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        panelPrincipal.add(labelTareas);
+        panelPrincipal.add(Box.createVerticalStrut(5));
+        panelPrincipal.add(comboTareas);
+        panelPrincipal.add(Box.createVerticalStrut(5));
+        panelPrincipal.add(panelBotonesTareas);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(labelTareasSel);
+        panelPrincipal.add(Box.createVerticalStrut(5));
+        panelPrincipal.add(scrollTareas);
         panelPrincipal.add(Box.createVerticalStrut(15));
         
         // Botones
