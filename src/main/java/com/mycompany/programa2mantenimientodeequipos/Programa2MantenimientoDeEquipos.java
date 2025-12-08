@@ -32,6 +32,7 @@ public class Programa2MantenimientoDeEquipos {
     private List<Fallas> listaFallas = new ArrayList<>();
     private List<Fases> listaFases = new ArrayList<>();
     private List<OrdenesTrabajoPreventivo> listaOrdenesPreventivo = new ArrayList<>();
+    private List<OrdenesTrabajoCorrectivo> listaOrdenesCorrectivo = new ArrayList<>();
     
     private DefaultListModel<Tareas> modeloTareasSeleccionadas;
     private JList<Tareas> listaTareasSeleccionadas;
@@ -142,6 +143,25 @@ public class Programa2MantenimientoDeEquipos {
             System.err.println("Error cargando órdenes preventivo: " + e.getMessage());
         }
     }
+    
+    private void guardarOrdenesCorrectivo() {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("ordenes_correctivo.dat"))) {
+            oos.writeObject(listaOrdenesCorrectivo);
+        } catch (IOException e) {
+            System.err.println("Error guardando órdenes correctivo: " + e.getMessage());
+        }
+    }
+
+    private void cargarOrdenesCorrectivo() {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("ordenes_correctivo.dat"))) {
+            listaOrdenesCorrectivo = (List<OrdenesTrabajoCorrectivo>) ois.readObject();
+        } catch (FileNotFoundException e) {
+            System.out.println("Archivo de órdenes correctivo no encontrado, se creará uno nuevo");
+        } catch (IOException | ClassNotFoundException e) {
+            System.err.println("Error cargando órdenes correctivo: " + e.getMessage());
+        }
+    }
+    
     //Estas dos variables son usadas para obtener el ultimo id de forma que se le pueda
     //asignar un id al siguiente equipo.
     private int ultimoId = 0;
@@ -2685,6 +2705,825 @@ public class Programa2MantenimientoDeEquipos {
         dialog.add(panel);
         dialog.setVisible(true);
     }
+    
+    // ==================== SISTEMA DE MANTENIMIENTO CORRECTIVO ====================
+    
+    /*
+    Función para mostrar el menú principal de órdenes de mantenimiento correctivo
+    */
+    private void ventanaOrdenesCorrec(){
+        JFrame ventanaOrdeC = new JFrame("Órdenes de trabajo para el mantenimiento correctivo");
+        ventanaOrdeC.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        ventanaOrdeC.setSize(700, 500);
+        ventanaOrdeC.setLocationRelativeTo(null); 
+        
+        // Panel principal con BorderLayout
+        JPanel panelPrincipal = new JPanel();
+        panelPrincipal.setLayout(new BorderLayout(10, 10));
+        panelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        // === PANEL NORTE: TÍTULO ===
+        JLabel titulo = new JLabel("Órdenes para el Mantenimiento Correctivo", JLabel.CENTER);
+        titulo.setFont(new Font("Arial", Font.BOLD, 18));
+        panelPrincipal.add(titulo, BorderLayout.NORTH);
+        
+        // === PANEL CENTRAL: GRID DE BOTONES ===
+        JPanel panelBotones = new JPanel();
+        panelBotones.setLayout(new GridLayout(2, 3, 20, 20));
+        
+        // Botón Crear Orden
+        JButton btnCrear = new JButton("Crear Orden");
+        btnCrear.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnCrear.addActionListener(e -> ventanaCrearOrdenCorrec(ventanaOrdeC));
+        
+        // Botón Iniciar Orden
+        JButton btnIniciar = new JButton("Iniciar Orden");
+        btnIniciar.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnIniciar.addActionListener(e -> ventanaIniciarOrdenCorrec(ventanaOrdeC));
+        
+        // Botón Terminar Orden
+        JButton btnTerminar = new JButton("Terminar Orden");
+        btnTerminar.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnTerminar.addActionListener(e -> ventanaTerminarOrdenCorrec(ventanaOrdeC));
+        
+        // Botón Cancelar Orden
+        JButton btnCancelar = new JButton("Cancelar Orden");
+        btnCancelar.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnCancelar.addActionListener(e -> ventanaCancelarOrdenCorrec(ventanaOrdeC));
+        
+        // Botón Consultar Órdenes
+        JButton btnConsultar = new JButton("Consultar Órdenes");
+        btnConsultar.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnConsultar.addActionListener(e -> ventanaConsultarOrdenesCorrec(ventanaOrdeC));
+        
+        // Botón Volver
+        JButton btnVolver = new JButton("Volver");
+        btnVolver.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnVolver.addActionListener(e -> {
+            ventanaOrdeC.dispose();
+            ventanaPrinci();
+        });
+        
+        // Agregar botones al grid
+        panelBotones.add(btnCrear);
+        panelBotones.add(btnIniciar);
+        panelBotones.add(btnTerminar);
+        panelBotones.add(btnCancelar);
+        panelBotones.add(btnConsultar);
+        panelBotones.add(btnVolver);
+        
+        panelPrincipal.add(panelBotones, BorderLayout.CENTER);
+        ventanaOrdeC.add(panelPrincipal);
+        ventanaOrdeC.setVisible(true);
+    }
+    
+    // Ventana modal para crear una orden de trabajo correctivo
+    private void ventanaCrearOrdenCorrec(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Crear Orden de Trabajo Correctivo", true);
+        dialog.setSize(500, 600);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panelPrincipal = new JPanel();
+        panelPrincipal.setLayout(new BoxLayout(panelPrincipal, BoxLayout.Y_AXIS));
+        panelPrincipal.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        
+        // Identificación del equipo
+        JLabel lblIdent = new JLabel("Identificación del Equipo:");
+        JTextField txtIdent = new JTextField(20);
+        txtIdent.setMaximumSize(new Dimension(400, 25));
+        
+        // Fecha de ejecución
+        JLabel lblFechaEjec = new JLabel("Fecha de Ejecución (yyyy-MM-dd):");
+        JTextField txtFechaEjec = new JTextField(20);
+        txtFechaEjec.setMaximumSize(new Dimension(400, 25));
+        
+        // Observaciones iniciales
+        JLabel lblObserva = new JLabel("Observaciones Iniciales:");
+        JTextField txtObserva = new JTextField(20);
+        txtObserva.setMaximumSize(new Dimension(400, 25));
+        
+        // Fallas iniciales
+        JLabel lblFalla = new JLabel("Fallas Reportadas:");
+        JComboBox<Fallas> comboFallas = new JComboBox<>();
+        for (Fallas falla : listaFallas) {
+            comboFallas.addItem(falla);
+        }
+        comboFallas.setMaximumSize(new Dimension(400, 25));
+        
+        // Nota: Las causas y acciones se llenarán cuando se termine la orden
+        JLabel lblNota = new JLabel("(Las causas y acciones se registrarán al terminar la orden)");
+        lblNota.setFont(new Font("Arial", Font.ITALIC, 10));
+        
+        // Lista de fallas reportadas
+        modeloFallasObservadas = new DefaultListModel<>();
+        listaFallasObservadas = new JList<>(modeloFallasObservadas);
+        scrollFallasObservadas = new JScrollPane(listaFallasObservadas);
+        scrollFallasObservadas.setPreferredSize(new Dimension(400, 100));
+        scrollFallasObservadas.setMaximumSize(new Dimension(400, 100));
+        scrollFallasObservadas.setBorder(BorderFactory.createTitledBorder("Fallas a Reportar"));
+        
+        // Botones para fallas
+        JPanel panelFallas = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnAgregarFalla = new JButton("Agregar Falla");
+        btnAgregarFalla.addActionListener(e -> {
+            Fallas fallaSeleccionada = (Fallas) comboFallas.getSelectedItem();
+            if (fallaSeleccionada == null) {
+                JOptionPane.showMessageDialog(dialog, "Seleccione una falla", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            // Crear falla observada temporal sin causas ni acciones (se llenarán al terminar)
+            FallasObservadas nuevaFallaObs = new FallasObservadas(fallaSeleccionada, "", "");
+            modeloFallasObservadas.addElement(nuevaFallaObs);
+        });
+        
+        JButton btnEliminarFalla = new JButton("Eliminar Falla");
+        btnEliminarFalla.addActionListener(e -> eliminarFallaObservada());
+        
+        panelFallas.add(btnAgregarFalla);
+        panelFallas.add(btnEliminarFalla);
+        
+        // Botones principales
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnCrear = new JButton("Crear");
+        btnCrear.addActionListener(e -> {
+            crearOrdenCorrectivo(txtIdent, txtFechaEjec, txtObserva);
+            dialog.dispose();
+        });
+        
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnCrear);
+        panelBotones.add(btnCancelar);
+        
+        // Agregar componentes al panel
+        panelPrincipal.add(lblIdent);
+        panelPrincipal.add(txtIdent);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblFechaEjec);
+        panelPrincipal.add(txtFechaEjec);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblObserva);
+        panelPrincipal.add(txtObserva);
+        panelPrincipal.add(Box.createVerticalStrut(15));
+        panelPrincipal.add(lblFalla);
+        panelPrincipal.add(comboFallas);
+        panelPrincipal.add(lblNota);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(panelFallas);
+        panelPrincipal.add(scrollFallasObservadas);
+        panelPrincipal.add(Box.createVerticalStrut(15));
+        panelPrincipal.add(panelBotones);
+        
+        JScrollPane scrollPane = new JScrollPane(panelPrincipal);
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        dialog.add(scrollPane);
+        dialog.setVisible(true);
+    }
+    
+    // Función para crear una orden correctiva
+    private void crearOrdenCorrectivo(JTextField txtIdent, JTextField txtFechaEjec, JTextField txtObserva) {
+        List<String> errores = new ArrayList<>();
+        
+        String idEquipoStr = txtIdent.getText().trim();
+        String fechaEjecStr = txtFechaEjec.getText().trim();
+        String observaciones = txtObserva.getText().trim();
+        
+        // Validaciones
+        if (idEquipoStr.isEmpty()) {
+            errores.add("Debe ingresar la identificación del equipo");
+        } else if (!esNumero(idEquipoStr)) {
+            errores.add("La identificación debe ser un número válido");
+        }
+        
+        if (fechaEjecStr.isEmpty()) {
+            errores.add("La fecha de ejecución es obligatoria");
+        } else if (!esFechaValida(fechaEjecStr)) {
+            errores.add("La fecha de ejecución debe tener formato válido (yyyy-MM-dd)");
+        }
+        
+        if (observaciones.isEmpty()) {
+            errores.add("Las observaciones son obligatorias");
+        }
+        
+        if (!errores.isEmpty()) {
+            String mensajeError = "Errores de validación:\n\n" + String.join("\n", errores);
+            JOptionPane.showMessageDialog(null, mensajeError, "Error de Validación", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        int idEquipo = Integer.parseInt(idEquipoStr);
+        Equipos equipo = buscarEquipoPorId(idEquipo);
+        
+        if (equipo == null) {
+            JOptionPane.showMessageDialog(null, "No se encontró el equipo con ID: " + idEquipo, 
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        // Obtener lista de fallas reportadas
+        List<FallasObservadas> fallasReportadas = new ArrayList<>();
+        for (int i = 0; i < modeloFallasObservadas.size(); i++) {
+            fallasReportadas.add(modeloFallasObservadas.getElementAt(i));
+        }
+        
+        // Generar ID único
+        int nuevoId = calcularProximoIdOrdenCorrectivo();
+        
+        // Crear orden
+        OrdenesTrabajoCorrectivo nuevaOrden = new OrdenesTrabajoCorrectivo(
+            nuevoId,
+            equipo,
+            LocalDate.now(),
+            LocalDate.parse(fechaEjecStr),
+            observaciones,
+            fallasReportadas
+        );
+        
+        listaOrdenesCorrectivo.add(nuevaOrden);
+        guardarOrdenesCorrectivo();
+        modeloFallasObservadas.clear();
+        
+        JOptionPane.showMessageDialog(null, 
+            "Orden #" + nuevoId + " creada correctamente\n" +
+            "Equipo: " + equipo.getDescripcion() + "\n" +
+            "Fecha de ejecución: " + fechaEjecStr,
+            "Orden Creada", JOptionPane.INFORMATION_MESSAGE);
+    }
+    
+    // Función para calcular el próximo ID de orden correctiva
+    private int calcularProximoIdOrdenCorrectivo() {
+        int maxId = 0;
+        for (OrdenesTrabajoCorrectivo orden : listaOrdenesCorrectivo) {
+            if (orden.getIdOrden() > maxId) {
+                maxId = orden.getIdOrden();
+            }
+        }
+        return maxId + 1;
+    }
+    
+    // Función para buscar equipo por ID
+    private Equipos buscarEquipoPorId(int id) {
+        for (Equipos equipo : equipos) {
+            if (equipo.getIdentificacion() == id) {
+                return equipo;
+            }
+        }
+        return null;
+    }
+    
+    // Ventana modal para iniciar una orden correctiva
+    private void ventanaIniciarOrdenCorrec(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Iniciar Orden de Trabajo Correctivo", true);
+        dialog.setSize(400, 200);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel lblIdOrden = new JLabel("ID de la Orden:");
+        lblIdOrden.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField txtIdOrden = new JTextField(20);
+        txtIdOrden.setMaximumSize(new Dimension(300, 25));
+        txtIdOrden.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnIniciar = new JButton("Iniciar");
+        btnIniciar.addActionListener(e -> {
+            iniciarOrdenCorrectivo(txtIdOrden);
+            dialog.dispose();
+        });
+        
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnIniciar);
+        panelBotones.add(btnCancelar);
+        
+        panel.add(lblIdOrden);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtIdOrden);
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(panelBotones);
+        
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+    
+    // Función para iniciar orden correctiva
+    private void iniciarOrdenCorrectivo(JTextField txtIdOrden) {
+        String idOrdenStr = txtIdOrden.getText().trim();
+        
+        if (idOrdenStr.isEmpty() || !esNumero(idOrdenStr)) {
+            JOptionPane.showMessageDialog(null, "Ingrese un ID de orden válido", 
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        int idOrden = Integer.parseInt(idOrdenStr);
+        OrdenesTrabajoCorrectivo orden = buscarOrdenCorrectivoPorId(idOrden);
+        
+        if (orden == null) {
+            JOptionPane.showMessageDialog(null, "No se encontró la orden #" + idOrden, 
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        if (!"PENDIENTE".equals(orden.getEstado())) {
+            JOptionPane.showMessageDialog(null, 
+                "La orden debe estar en estado PENDIENTE para poder iniciarla.\nEstado actual: " + orden.getEstado(),
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        orden.iniciarOrden();
+        guardarOrdenesCorrectivo();
+        
+        JOptionPane.showMessageDialog(null, 
+            "Orden #" + orden.getIdOrden() + " iniciada correctamente\n" +
+            "Equipo: " + orden.getEquipo().getDescripcion() + "\n" +
+            "Fecha de inicio: " + orden.getFechaInicio() + "\n" +
+            "Estado: " + orden.getEstado(), 
+            "Orden Iniciada", JOptionPane.INFORMATION_MESSAGE);
+    }
+    
+    // Función para buscar orden correctiva por ID
+    private OrdenesTrabajoCorrectivo buscarOrdenCorrectivoPorId(int id) {
+        for (OrdenesTrabajoCorrectivo orden : listaOrdenesCorrectivo) {
+            if (orden.getIdOrden() == id) {
+                return orden;
+            }
+        }
+        return null;
+    }
+    
+    // Ventana modal para terminar una orden correctiva
+    private void ventanaTerminarOrdenCorrec(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Terminar Orden de Trabajo Correctivo", true);
+        dialog.setSize(600, 800);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panelPrincipal = new JPanel();
+        panelPrincipal.setLayout(new BoxLayout(panelPrincipal, BoxLayout.Y_AXIS));
+        panelPrincipal.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        
+        // ID de la orden
+        JLabel lblIdOrden = new JLabel("ID de la Orden:");
+        JTextField txtIdOrden = new JTextField(20);
+        txtIdOrden.setMaximumSize(new Dimension(500, 25));
+        
+        // Fecha de finalización
+        JLabel lblFechaFin = new JLabel("Fecha de Finalización (yyyy-MM-dd):");
+        JTextField txtFechaFin = new JTextField(20);
+        txtFechaFin.setMaximumSize(new Dimension(500, 25));
+        
+        // Horas de trabajo
+        JLabel lblHoras = new JLabel("Horas de Trabajo:");
+        JTextField txtHoras = new JTextField(20);
+        txtHoras.setMaximumSize(new Dimension(500, 25));
+        
+        // Costo de mano de obra
+        JLabel lblCostoMano = new JLabel("Costo de Mano de Obra:");
+        JTextField txtCostoMano = new JTextField(20);
+        txtCostoMano.setMaximumSize(new Dimension(500, 25));
+        
+        // Costo de equipo y materiales
+        JLabel lblCostoEqui = new JLabel("Costo de Equipo y Materiales:");
+        JTextField txtCostoEqui = new JTextField(20);
+        txtCostoEqui.setMaximumSize(new Dimension(500, 25));
+        
+        // Observaciones finales
+        JLabel lblObservaFinal = new JLabel("Observaciones Finales:");
+        JTextField txtObservaFinal = new JTextField(20);
+        txtObservaFinal.setMaximumSize(new Dimension(500, 25));
+        
+        // === SECCIÓN FALLAS REPORTADAS (completar causas y acciones) ===
+        JLabel lblFallasReportadas = new JLabel("Fallas Reportadas - Completar Causas y Acciones:");
+        lblFallasReportadas.setFont(new Font("Arial", Font.BOLD, 12));
+        
+        JComboBox<Fallas> comboFallasReport = new JComboBox<>();
+        for (Fallas falla : listaFallas) {
+            comboFallasReport.addItem(falla);
+        }
+        comboFallasReport.setMaximumSize(new Dimension(500, 25));
+        
+        JLabel lblCausasReport = new JLabel("Causas:");
+        JTextField txtCausasReport = new JTextField(20);
+        txtCausasReport.setMaximumSize(new Dimension(500, 25));
+        
+        JLabel lblAccionesReport = new JLabel("Acciones Tomadas:");
+        JTextField txtAccionesReport = new JTextField(20);
+        txtAccionesReport.setMaximumSize(new Dimension(500, 25));
+        
+        DefaultListModel<FallasObservadas> modeloFallasReportadas = new DefaultListModel<>();
+        JList<FallasObservadas> listaFallasReportadas = new JList<>(modeloFallasReportadas);
+        JScrollPane scrollFallasReportadas = new JScrollPane(listaFallasReportadas);
+        scrollFallasReportadas.setPreferredSize(new Dimension(500, 80));
+        scrollFallasReportadas.setMaximumSize(new Dimension(500, 80));
+        scrollFallasReportadas.setBorder(BorderFactory.createTitledBorder("Fallas Reportadas"));
+        
+        JPanel panelBtnFallasReport = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnAgregarFallaReport = new JButton("Agregar/Actualizar");
+        btnAgregarFallaReport.addActionListener(e -> {
+            Fallas f = (Fallas) comboFallasReport.getSelectedItem();
+            String causas = txtCausasReport.getText().trim();
+            String acciones = txtAccionesReport.getText().trim();
+            
+            if (f == null || causas.isEmpty() || acciones.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Complete todos los campos", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            modeloFallasReportadas.addElement(new FallasObservadas(f, causas, acciones));
+            txtCausasReport.setText("");
+            txtAccionesReport.setText("");
+        });
+        
+        JButton btnEliminarFallaReport = new JButton("Eliminar");
+        btnEliminarFallaReport.addActionListener(e -> {
+            int idx = listaFallasReportadas.getSelectedIndex();
+            if (idx != -1) modeloFallasReportadas.remove(idx);
+        });
+        
+        panelBtnFallasReport.add(btnAgregarFallaReport);
+        panelBtnFallasReport.add(btnEliminarFallaReport);
+        
+        // === SECCIÓN FALLAS ENCONTRADAS (nuevas) ===
+        JLabel lblFallasEncontradas = new JLabel("Fallas Encontradas Durante el Trabajo:");
+        lblFallasEncontradas.setFont(new Font("Arial", Font.BOLD, 12));
+        
+        JComboBox<Fallas> comboFallasEnc = new JComboBox<>();
+        for (Fallas falla : listaFallas) {
+            comboFallasEnc.addItem(falla);
+        }
+        comboFallasEnc.setMaximumSize(new Dimension(500, 25));
+        
+        JLabel lblCausasEnc = new JLabel("Causas:");
+        JTextField txtCausasEnc = new JTextField(20);
+        txtCausasEnc.setMaximumSize(new Dimension(500, 25));
+        
+        JLabel lblAccionesEnc = new JLabel("Acciones Tomadas:");
+        JTextField txtAccionesEnc = new JTextField(20);
+        txtAccionesEnc.setMaximumSize(new Dimension(500, 25));
+        
+        DefaultListModel<FallasObservadas> modeloFallasEncontradas = new DefaultListModel<>();
+        JList<FallasObservadas> listaFallasEncontradas = new JList<>(modeloFallasEncontradas);
+        JScrollPane scrollFallasEncontradas = new JScrollPane(listaFallasEncontradas);
+        scrollFallasEncontradas.setPreferredSize(new Dimension(500, 80));
+        scrollFallasEncontradas.setMaximumSize(new Dimension(500, 80));
+        scrollFallasEncontradas.setBorder(BorderFactory.createTitledBorder("Fallas Encontradas"));
+        
+        JPanel panelBtnFallasEnc = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnAgregarFallaEnc = new JButton("Agregar");
+        btnAgregarFallaEnc.addActionListener(e -> {
+            Fallas f = (Fallas) comboFallasEnc.getSelectedItem();
+            String causas = txtCausasEnc.getText().trim();
+            String acciones = txtAccionesEnc.getText().trim();
+            
+            if (f == null || causas.isEmpty() || acciones.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Complete todos los campos", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            modeloFallasEncontradas.addElement(new FallasObservadas(f, causas, acciones));
+            txtCausasEnc.setText("");
+            txtAccionesEnc.setText("");
+        });
+        
+        JButton btnEliminarFallaEnc = new JButton("Eliminar");
+        btnEliminarFallaEnc.addActionListener(e -> {
+            int idx = listaFallasEncontradas.getSelectedIndex();
+            if (idx != -1) modeloFallasEncontradas.remove(idx);
+        });
+        
+        panelBtnFallasEnc.add(btnAgregarFallaEnc);
+        panelBtnFallasEnc.add(btnEliminarFallaEnc);
+        
+        // Botones principales
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnTerminar = new JButton("Terminar");
+        btnTerminar.addActionListener(e -> {
+            terminarOrdenCorrectivo(txtIdOrden, txtFechaFin, txtHoras, txtCostoMano, 
+                txtCostoEqui, txtObservaFinal, modeloFallasReportadas, modeloFallasEncontradas);
+            dialog.dispose();
+        });
+        
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnTerminar);
+        panelBotones.add(btnCancelar);
+        
+        // Agregar todos los componentes
+        panelPrincipal.add(lblIdOrden);
+        panelPrincipal.add(txtIdOrden);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblFechaFin);
+        panelPrincipal.add(txtFechaFin);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblHoras);
+        panelPrincipal.add(txtHoras);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblCostoMano);
+        panelPrincipal.add(txtCostoMano);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblCostoEqui);
+        panelPrincipal.add(txtCostoEqui);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+        panelPrincipal.add(lblObservaFinal);
+        panelPrincipal.add(txtObservaFinal);
+        panelPrincipal.add(Box.createVerticalStrut(15));
+        
+        // Fallas reportadas
+        panelPrincipal.add(lblFallasReportadas);
+        panelPrincipal.add(Box.createVerticalStrut(5));
+        panelPrincipal.add(new JLabel("Falla:"));
+        panelPrincipal.add(comboFallasReport);
+        panelPrincipal.add(lblCausasReport);
+        panelPrincipal.add(txtCausasReport);
+        panelPrincipal.add(lblAccionesReport);
+        panelPrincipal.add(txtAccionesReport);
+        panelPrincipal.add(Box.createVerticalStrut(5));
+        panelPrincipal.add(panelBtnFallasReport);
+        panelPrincipal.add(scrollFallasReportadas);
+        panelPrincipal.add(Box.createVerticalStrut(15));
+        
+        // Fallas encontradas
+        panelPrincipal.add(lblFallasEncontradas);
+        panelPrincipal.add(Box.createVerticalStrut(5));
+        panelPrincipal.add(new JLabel("Falla:"));
+        panelPrincipal.add(comboFallasEnc);
+        panelPrincipal.add(lblCausasEnc);
+        panelPrincipal.add(txtCausasEnc);
+        panelPrincipal.add(lblAccionesEnc);
+        panelPrincipal.add(txtAccionesEnc);
+        panelPrincipal.add(Box.createVerticalStrut(5));
+        panelPrincipal.add(panelBtnFallasEnc);
+        panelPrincipal.add(scrollFallasEncontradas);
+        panelPrincipal.add(Box.createVerticalStrut(15));
+        
+        panelPrincipal.add(panelBotones);
+        
+        JScrollPane scrollPane = new JScrollPane(panelPrincipal);
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        dialog.add(scrollPane);
+        dialog.setVisible(true);
+    }
+    
+    // Función para terminar orden correctiva
+    private void terminarOrdenCorrectivo(JTextField txtIdOrden, JTextField txtFechaFin,
+                                         JTextField txtHoras, JTextField txtCostoMano,
+                                         JTextField txtCostoEqui, JTextField txtObserva,
+                                         DefaultListModel<FallasObservadas> modeloReportadas,
+                                         DefaultListModel<FallasObservadas> modeloEncontradas) {
+        List<String> errores = new ArrayList<>();
+        
+        String idOrdenStr = txtIdOrden.getText().trim();
+        String fechaFin = txtFechaFin.getText().trim();
+        String horas = txtHoras.getText().trim();
+        String costoMano = txtCostoMano.getText().trim();
+        String costoEqui = txtCostoEqui.getText().trim();
+        String observa = txtObserva.getText().trim();
+        
+        // Validaciones
+        if (idOrdenStr.isEmpty() || !esNumero(idOrdenStr)) {
+            errores.add("Ingrese un ID de orden válido");
+        }
+        if (fechaFin.isEmpty() || !esFechaValida(fechaFin)) {
+            errores.add("La fecha de finalización es obligatoria y debe ser válida");
+        }
+        if (horas.isEmpty() || !esNumeroDecimal(horas) || Float.parseFloat(horas) <= 0) {
+            errores.add("Las horas de trabajo deben ser mayores a 0");
+        }
+        if (costoMano.isEmpty() || !esNumero(costoMano)) {
+            errores.add("El costo de mano de obra debe ser un número válido");
+        }
+        if (costoEqui.isEmpty() || !esNumero(costoEqui)) {
+            errores.add("El costo de equipo y materiales debe ser un número válido");
+        }
+        if (observa.isEmpty()) {
+            errores.add("Las observaciones finales son obligatorias");
+        }
+        
+        if (!errores.isEmpty()) {
+            JOptionPane.showMessageDialog(null, 
+                "Errores de validación:\n\n" + String.join("\n", errores),
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        int idOrden = Integer.parseInt(idOrdenStr);
+        OrdenesTrabajoCorrectivo orden = buscarOrdenCorrectivoPorId(idOrden);
+        
+        if (orden == null) {
+            JOptionPane.showMessageDialog(null, "No se encontró la orden #" + idOrden,
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        if (!"EN_PROCESO".equals(orden.getEstado())) {
+            JOptionPane.showMessageDialog(null, 
+                "La orden debe estar EN_PROCESO.\nEstado actual: " + orden.getEstado(),
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        // Obtener listas de fallas
+        List<FallasObservadas> fallasReportadas = new ArrayList<>();
+        for (int i = 0; i < modeloReportadas.size(); i++) {
+            fallasReportadas.add(modeloReportadas.getElementAt(i));
+        }
+        
+        List<FallasObservadas> fallasEncontradas = new ArrayList<>();
+        for (int i = 0; i < modeloEncontradas.size(); i++) {
+            fallasEncontradas.add(modeloEncontradas.getElementAt(i));
+        }
+        
+        orden.finalizarOrden(
+            LocalDate.parse(fechaFin),
+            Float.parseFloat(horas),
+            Integer.parseInt(costoMano),
+            Integer.parseInt(costoEqui),
+            observa,
+            fallasReportadas,
+            fallasEncontradas
+        );
+        
+        guardarOrdenesCorrectivo();
+        
+        JOptionPane.showMessageDialog(null, 
+            "Orden #" + orden.getIdOrden() + " terminada correctamente",
+            "Orden Terminada", JOptionPane.INFORMATION_MESSAGE);
+    }
+    
+    // Ventana modal para cancelar una orden correctiva
+    private void ventanaCancelarOrdenCorrec(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Cancelar Orden de Trabajo Correctivo", true);
+        dialog.setSize(400, 250);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel lblIdOrden = new JLabel("ID de la Orden:");
+        lblIdOrden.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField txtIdOrden = new JTextField(20);
+        txtIdOrden.setMaximumSize(new Dimension(300, 25));
+        txtIdOrden.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JLabel lblMotivo = new JLabel("Motivo de Cancelación:");
+        lblMotivo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField txtMotivo = new JTextField(20);
+        txtMotivo.setMaximumSize(new Dimension(300, 25));
+        txtMotivo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnCancelarOrden = new JButton("Cancelar Orden");
+        btnCancelarOrden.addActionListener(e -> {
+            cancelarOrdenCorrectivo(txtIdOrden, txtMotivo);
+            dialog.dispose();
+        });
+        
+        JButton btnCerrar = new JButton("Cerrar");
+        btnCerrar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnCancelarOrden);
+        panelBotones.add(btnCerrar);
+        
+        panel.add(lblIdOrden);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtIdOrden);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(lblMotivo);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtMotivo);
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(panelBotones);
+        
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+    
+    // Función para cancelar orden correctiva
+    private void cancelarOrdenCorrectivo(JTextField txtIdOrden, JTextField txtMotivo) {
+        String idOrdenStr = txtIdOrden.getText().trim();
+        String motivo = txtMotivo.getText().trim();
+        
+        if (idOrdenStr.isEmpty() || !esNumero(idOrdenStr)) {
+            JOptionPane.showMessageDialog(null, "Ingrese un ID de orden válido",
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        if (motivo.isEmpty()) {
+            JOptionPane.showMessageDialog(null, "El motivo de cancelación es obligatorio",
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        int idOrden = Integer.parseInt(idOrdenStr);
+        OrdenesTrabajoCorrectivo orden = buscarOrdenCorrectivoPorId(idOrden);
+        
+        if (orden == null) {
+            JOptionPane.showMessageDialog(null, "No se encontró la orden #" + idOrden,
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        if ("TERMINADA".equals(orden.getEstado()) || "CANCELADA".equals(orden.getEstado())) {
+            JOptionPane.showMessageDialog(null, 
+                "No se puede cancelar una orden " + orden.getEstado(),
+                "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        orden.cancelarOrden(motivo);
+        guardarOrdenesCorrectivo();
+        
+        JOptionPane.showMessageDialog(null, 
+            "Orden #" + orden.getIdOrden() + " cancelada correctamente\n" +
+            "Motivo: " + motivo + "\n" +
+            "Fecha de cancelación: " + orden.getFechaCancelacion(),
+            "Orden Cancelada", JOptionPane.INFORMATION_MESSAGE);
+    }
+    
+    // Ventana modal para consultar órdenes correctivas
+    private void ventanaConsultarOrdenesCorrec(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Consultar Órdenes de Trabajo Correctivo", true);
+        dialog.setSize(600, 400);
+        dialog.setLocationRelativeTo(parent);
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel lblIdOrden = new JLabel("ID de la Orden:");
+        lblIdOrden.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField txtIdOrden = new JTextField(20);
+        txtIdOrden.setMaximumSize(new Dimension(500, 25));
+        txtIdOrden.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton btnConsultar = new JButton("Consultar");
+        btnConsultar.addActionListener(e -> {
+            String idStr = txtIdOrden.getText().trim();
+            if (idStr.isEmpty() || !esNumero(idStr)) {
+                JOptionPane.showMessageDialog(dialog, "Ingrese un ID válido", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            int id = Integer.parseInt(idStr);
+            OrdenesTrabajoCorrectivo orden = buscarOrdenCorrectivoPorId(id);
+            
+            if (orden == null) {
+                JOptionPane.showMessageDialog(dialog, "No se encontró la orden #" + id, 
+                    "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            StringBuilder detalle = new StringBuilder();
+            detalle.append("Orden #").append(orden.getIdOrden()).append("\n");
+            detalle.append("Equipo: ").append(orden.getEquipo().getDescripcion()).append("\n");
+            detalle.append("Estado: ").append(orden.getEstado()).append("\n");
+            detalle.append("Fecha orden: ").append(orden.getFechaOrden()).append("\n");
+            detalle.append("Fecha ejecución: ").append(orden.getFechaEjecucion()).append("\n");
+            detalle.append("Fecha inicio: ").append(orden.getFechaInicio()).append("\n");
+            detalle.append("Fecha finalización: ").append(orden.getFechaFinalizacion()).append("\n");
+            detalle.append("Horas: ").append(orden.getHorasTrabajo()).append("\n");
+            detalle.append("Costo mano de obra: ").append(orden.getCostoManoObra()).append("\n");
+            detalle.append("Costo materiales: ").append(orden.getCostoMateriales()).append("\n");
+            detalle.append("Observaciones: ").append(orden.getObservaciones()).append("\n");
+            detalle.append("Observaciones finales: ").append(orden.getObservacionesFinales()).append("\n");
+            detalle.append("\nFallas reportadas: ").append(orden.getListaFallas().size()).append("\n");
+            detalle.append("Fallas encontradas: ").append(orden.getFallasEncontradas().size()).append("\n");
+            
+            if (orden.getFechaCancelacion() != null) {
+                detalle.append("\nCancelada el: ").append(orden.getFechaCancelacion()).append("\n");
+                detalle.append("Motivo: ").append(orden.getMotivoCancelacion());
+            }
+            
+            JOptionPane.showMessageDialog(dialog, detalle.toString(), 
+                "Detalle de Orden", JOptionPane.INFORMATION_MESSAGE);
+        });
+        
+        JButton btnCerrar = new JButton("Cerrar");
+        btnCerrar.addActionListener(e -> dialog.dispose());
+        
+        panelBotones.add(btnConsultar);
+        panelBotones.add(btnCerrar);
+        
+        panel.add(lblIdOrden);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(txtIdOrden);
+        panel.add(Box.createVerticalStrut(15));
+        panel.add(panelBotones);
+        
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+    
     private void registrarFallaNueva(JTextField txtIdent, JTextField txtDescripcion){
     String identIngresado = txtIdent.getText().trim();
     String descripIngre = txtDescripcion.getText().trim();
@@ -3019,7 +3858,8 @@ public class Programa2MantenimientoDeEquipos {
         });
         btnOrdenesManteCorrec.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                JOptionPane.showMessageDialog(ventana, "Función: Ordenes del mantenimiento correctivo");
+                ventana.dispose();
+                ventanaOrdenesCorrec();
             }
         });
         btnReportes.addActionListener(new ActionListener() {
@@ -3056,6 +3896,7 @@ public class Programa2MantenimientoDeEquipos {
     cargarFallas();
     cargarFases();
     cargarOrdenesPreventivo();
+    cargarOrdenesCorrectivo();
     
     System.out.println("Todos los datos cargados correctamente");
     }
