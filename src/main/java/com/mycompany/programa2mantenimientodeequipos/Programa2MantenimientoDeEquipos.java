@@ -285,7 +285,7 @@ public class Programa2MantenimientoDeEquipos {
         return false;
     }
     try {
-        Integer.parseInt(str.trim());  // ✅ Acepta enteros
+        Integer.parseInt(str.trim());
         return true;
     } catch (NumberFormatException e) {
         return false;
@@ -1651,8 +1651,14 @@ public class Programa2MantenimientoDeEquipos {
         for (int i = 0; i < modeloFallasObservadas.size(); i++) {
             fallasParaOrden.add(modeloFallasObservadas.getElementAt(i));
         }
+        LocalDate fechaFinReal = LocalDate.parse(fechaFin);
+        if (orden.getFechaInicio() != null && fechaFinReal.isBefore(orden.getFechaInicio())) {
+            JOptionPane.showMessageDialog(null, "La fecha de finalización no puede ser anterior a la fecha de inicio real", "Error de Validación", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         //Constructor
         orden.finalizarOrden(
+        fechaFinReal,
         Float.parseFloat(horas),
         Integer.parseInt(costoMano),
         Integer.parseInt(costoEqui),
@@ -1665,6 +1671,122 @@ public class Programa2MantenimientoDeEquipos {
         "Orden #" + orden.getIdOrden() + " terminada correctamente",
         "Orden Terminada", JOptionPane.INFORMATION_MESSAGE);
         }
+    /*
+    Consulta una orden ya generada y rellena los campos para permitir revisión o edición.
+    */
+    private void consultarOrden(JTextField txtIdent, JTextField txtFase,
+                                JTextField txtFechaFin, JTextField txtHoras,
+                                JTextField txtCostoMano, JTextField txtCostoEqui,
+                                JTextField txtObserva) {
+        String idEquipoStr = txtIdent.getText().trim();
+        String numFaseStr = txtFase.getText().trim();
+        if (idEquipoStr.isEmpty() || numFaseStr.isEmpty() || !esNumero(idEquipoStr) || !esNumero(numFaseStr)) {
+            JOptionPane.showMessageDialog(null, "Ingrese identificación y fase válidas para consultar", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        int idEquipo = Integer.parseInt(idEquipoStr);
+        int numFase = Integer.parseInt(numFaseStr);
+        OrdenesTrabajoPreventivo orden = buscarOrdenPorEquipoFase(idEquipo, numFase);
+        if (orden == null) {
+            JOptionPane.showMessageDialog(null, "No hay orden registrada para ese equipo y fase", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        txtFechaFin.setText(orden.getFechaFinalizacion() != null ? orden.getFechaFinalizacion().toString() : "");
+        txtHoras.setText(orden.getHorasTrabajo() > 0 ? String.valueOf(orden.getHorasTrabajo()) : "");
+        txtCostoMano.setText(orden.getCostoManoObra() > 0 ? String.valueOf(orden.getCostoManoObra()) : "");
+        txtCostoEqui.setText(orden.getCostoMateriales() > 0 ? String.valueOf(orden.getCostoMateriales()) : "");
+        txtObserva.setText(orden.getObservaciones() != null ? orden.getObservaciones() : "");
+        cargarFallasEnModelo(orden.getFallasObservadas());
+
+        StringBuilder detalle = new StringBuilder();
+        detalle.append("Orden #").append(orden.getIdOrden()).append("\n");
+        detalle.append("Estado: ").append(orden.getEstado()).append("\n");
+        detalle.append("Programada: ").append(orden.getFechaProgramada()).append("\n");
+        detalle.append("Inicio: ").append(orden.getFechaInicio()).append("\n");
+        detalle.append("Finalización: ").append(orden.getFechaFinalizacion()).append("\n");
+        detalle.append("Cancelación: ").append(orden.getFechaCancelacion()).append("\n");
+        JOptionPane.showMessageDialog(null, detalle.toString(), "Detalle de la orden", JOptionPane.INFORMATION_MESSAGE);
+    }
+    /*
+    Modifica los datos de una orden ya generada (debe estar EN_PROCESO o TERMINADA).
+    */
+    private void modificarOrden(JTextField txtIdent, JTextField txtFase,
+                                JTextField txtfechaFin, JTextField txtHoras,
+                                JTextField txtcostoMano, JTextField txtCostoEqui,
+                                JTextField txtObserva) {
+        // Validaciones básicas de identificación
+        List<String> errores = new ArrayList<>();
+        String idEquipoStr = txtIdent.getText().trim();
+        String numFaseStr = txtFase.getText().trim();
+        if (idEquipoStr.isEmpty() || numFaseStr.isEmpty()) {
+            errores.add("Debe ingresar la identificación del equipo y número de fase");
+        } else if (!esNumero(idEquipoStr) || !esNumero(numFaseStr)) {
+            errores.add("La identificación y número de fase deben ser números válidos");
+        }
+
+        String fechaFin = txtfechaFin.getText().trim();
+        String horas = txtHoras.getText().trim();
+        String costoMano = txtcostoMano.getText().trim();
+        String costoEqui = txtCostoEqui.getText().trim();
+        String observa = txtObserva.getText().trim();
+
+        if (fechaFin.isEmpty() || !esFechaValida(fechaFin)) {
+            errores.add("La fecha de finalización debe tener formato válido (yyyy-MM-dd)");
+        }
+        if (horas.isEmpty() || !esNumeroDecimal(horas) || Float.parseFloat(horas) <= 0) {
+            errores.add("Las horas de trabajo deben ser un número decimal mayor a 0");
+        }
+        if (costoMano.isEmpty() || !esNumero(costoMano)) {
+            errores.add("El costo de mano de obra debe ser un número entero válido");
+        }
+        if (costoEqui.isEmpty() || !esNumero(costoEqui)) {
+            errores.add("El costo de equipo y materiales debe ser un número entero válido");
+        }
+        if (!observa.isEmpty() && !observa.matches(".*[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ].*")) {
+            errores.add("Las observaciones deben contener texto válido");
+        }
+        if (modeloFallasObservadas == null || modeloFallasObservadas.isEmpty()) {
+            errores.add("Debe registrar al menos una falla observada para modificar");
+        }
+        if (!errores.isEmpty()) {
+            JOptionPane.showMessageDialog(null, String.join("\n", errores), "Error de Validación", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        int idEquipo = Integer.parseInt(idEquipoStr);
+        int numFase = Integer.parseInt(numFaseStr);
+        OrdenesTrabajoPreventivo orden = buscarOrdenPorEquipoFase(idEquipo, numFase);
+        if (orden == null) {
+            JOptionPane.showMessageDialog(null, "No hay orden registrada para ese equipo y fase", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if ("CANCELADA".equals(orden.getEstado()) || "PENDIENTE".equals(orden.getEstado())) {
+            JOptionPane.showMessageDialog(null, "Solo puede modificar órdenes en proceso o terminadas", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        List<FallasObservadas> fallasParaOrden = new ArrayList<>();
+        for (int i = 0; i < modeloFallasObservadas.size(); i++) {
+            fallasParaOrden.add(modeloFallasObservadas.getElementAt(i));
+        }
+
+        LocalDate fechaFinReal = LocalDate.parse(fechaFin);
+        if (orden.getFechaInicio() != null && fechaFinReal.isBefore(orden.getFechaInicio())) {
+            JOptionPane.showMessageDialog(null, "La fecha de finalización no puede ser anterior a la fecha de inicio real", "Error de Validación", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        orden.finalizarOrden(
+            fechaFinReal,
+            Float.parseFloat(horas),
+            Integer.parseInt(costoMano),
+            Integer.parseInt(costoEqui),
+            observa,
+            fallasParaOrden
+        );
+        guardarOrdenesPreventivo();
+        JOptionPane.showMessageDialog(null, "Orden actualizada correctamente", "Orden modificada", JOptionPane.INFORMATION_MESSAGE);
+    }
     /*
     Función para cancelar una orden
     */
@@ -1763,14 +1885,40 @@ public class Programa2MantenimientoDeEquipos {
     Función para revisar si una orden es cancelable
     */
     private OrdenesTrabajoPreventivo buscarOrdenCancelable(int idEquipo, int numFase) {
-    for (OrdenesTrabajoPreventivo orden : listaOrdenesPreventivo) {
-        if (orden.getEquipo().getIdentificacion() == idEquipo &&
-            orden.getFase().getNumFase() == numFase &&
-            ("PENDIENTE".equals(orden.getEstado()) || "EN_PROCESO".equals(orden.getEstado()))) {
-            return orden;
+        for (OrdenesTrabajoPreventivo orden : listaOrdenesPreventivo) {
+            if (orden.getEquipo().getIdentificacion() == idEquipo &&
+                orden.getFase().getNumFase() == numFase &&
+                ("PENDIENTE".equals(orden.getEstado()) || "EN_PROCESO".equals(orden.getEstado()))) {
+                return orden;
+            }
         }
+        return null;
     }
-    return null;
+    /*
+    Función para buscar cualquier orden sin importar el estado.
+    */
+    private OrdenesTrabajoPreventivo buscarOrdenPorEquipoFase(int idEquipo, int numFase) {
+        for (OrdenesTrabajoPreventivo orden : listaOrdenesPreventivo) {
+            if (orden.getEquipo().getIdentificacion() == idEquipo &&
+                orden.getFase().getNumFase() == numFase) {
+                return orden;
+            }
+        }
+        return null;
+    }
+    /*
+    Rellena el modelo de lista con las fallas observadas de una orden.
+    */
+    private void cargarFallasEnModelo(List<FallasObservadas> fallas) {
+        if (modeloFallasObservadas == null) {
+            modeloFallasObservadas = new DefaultListModel<>();
+        }
+        modeloFallasObservadas.removeAllElements();
+        if (fallas != null) {
+            for (FallasObservadas f : fallas) {
+                modeloFallasObservadas.addElement(f);
+            }
+        }
     }
     /*
     Función para mostrar la ventana de mantenimiento preventivo, aqui se asignan las fases.
@@ -2099,7 +2247,7 @@ public class Programa2MantenimientoDeEquipos {
 
         
         //Cantidad de ciclos.
-        JLabel label4 = new JLabel("Fecha de finalización/Cancelación");
+        JLabel label4 = new JLabel("Fecha real de finalización (yyyy-MM-dd)");
         label4.setFont(new Font("Arial", Font.BOLD, 14));
         label4.setAlignmentX(Component.CENTER_ALIGNMENT); // Para alinear a la izquierda
 
@@ -2186,55 +2334,19 @@ public class Programa2MantenimientoDeEquipos {
         //Se agregan todos los elementos al panel central
         panelCentral.add(titulo);
         panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label1);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtIdent);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label2);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtFase);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label4);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtFechaFin);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label5);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtHoras);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label6);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtCostoMano);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label7);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtCostoEqui);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label8);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtObserva);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label9);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(comboFallas);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label10);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtCaus);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label11);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtAccio);
-        panelCentral.add(Box.createVerticalStrut(10)); // Espacio
-        panelCentral.add(label12);
-        panelCentral.add(Box.createVerticalStrut(5));
-        panelCentral.add(txtMotivo);
-        
-        
-     
-        
-        JPanel panelBotones = new JPanel();
-        panelBotones.setLayout(new BoxLayout(panelBotones, BoxLayout.Y_AXIS));
+
+        // --- Iniciar / Consultar orden ---
+        JPanel panelInicio = new JPanel();
+        panelInicio.setLayout(new BoxLayout(panelInicio, BoxLayout.Y_AXIS));
+        panelInicio.setBorder(BorderFactory.createTitledBorder("Iniciar / Consultar orden"));
+        panelInicio.add(label1);
+        panelInicio.add(Box.createVerticalStrut(5));
+        panelInicio.add(txtIdent);
+        panelInicio.add(Box.createVerticalStrut(10)); // Espacio
+        panelInicio.add(label2);
+        panelInicio.add(Box.createVerticalStrut(5));
+        panelInicio.add(txtFase);
+        panelInicio.add(Box.createVerticalStrut(10)); // Espacio
 
         JButton btnIniciar = new JButton("Iniciar orden");
         btnIniciar.addActionListener(new ActionListener() {
@@ -2242,45 +2354,54 @@ public class Programa2MantenimientoDeEquipos {
                 iniciarOrden(txtIdent, txtFase); 
             }
         });
-        JButton btnTerminar = new JButton("Terminar orden");
-        btnTerminar.addActionListener(new ActionListener() {
+        JButton btnConsultar = new JButton("Consultar orden");
+        btnConsultar.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                terminarOrden(txtIdent, txtFase, txtFechaFin,txtHoras,
-                                txtCostoMano, txtCostoEqui,txtObserva); 
+                consultarOrden(txtIdent, txtFase, txtFechaFin, txtHoras, txtCostoMano, txtCostoEqui, txtObserva);
             }
         });
-        JButton btnCancelar = new JButton("Cancelar orden");
-        btnCancelar.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                cancelarOrden(txtIdent, txtFase, txtMotivo); 
-            }
-        });
-        
+        JPanel filaInicio = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        filaInicio.add(btnIniciar);
+        filaInicio.add(btnConsultar);
+        panelInicio.add(filaInicio);
 
-        // Modelo y Lista para las tareas seleccionadas
-        modeloFallasObservadas = new DefaultListModel<>();
-        listaFallasObservadas = new JList<>(modeloFallasObservadas);
-        listaFallasObservadas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        // --- Terminar / Modificar orden ---
+        JPanel panelTerminar = new JPanel();
+        panelTerminar.setLayout(new BoxLayout(panelTerminar, BoxLayout.Y_AXIS));
+        panelTerminar.setBorder(BorderFactory.createTitledBorder("Terminar / Modificar orden"));
+        panelTerminar.add(label4);
+        panelTerminar.add(Box.createVerticalStrut(5));
+        panelTerminar.add(txtFechaFin);
+        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
+        panelTerminar.add(label5);
+        panelTerminar.add(Box.createVerticalStrut(5));
+        panelTerminar.add(txtHoras);
+        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
+        panelTerminar.add(label6);
+        panelTerminar.add(Box.createVerticalStrut(5));
+        panelTerminar.add(txtCostoMano);
+        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
+        panelTerminar.add(label7);
+        panelTerminar.add(Box.createVerticalStrut(5));
+        panelTerminar.add(txtCostoEqui);
+        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
+        panelTerminar.add(label8);
+        panelTerminar.add(Box.createVerticalStrut(5));
+        panelTerminar.add(txtObserva);
+        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
+        panelTerminar.add(label9);
+        panelTerminar.add(Box.createVerticalStrut(5));
+        panelTerminar.add(comboFallas);
+        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
+        panelTerminar.add(label10);
+        panelTerminar.add(Box.createVerticalStrut(5));
+        panelTerminar.add(txtCaus);
+        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
+        panelTerminar.add(label11);
+        panelTerminar.add(Box.createVerticalStrut(5));
+        panelTerminar.add(txtAccio);
+        panelTerminar.add(Box.createVerticalStrut(10)); // Espacio
 
-        // ScrollPane para la lista
-        scrollFallasObservadas = new JScrollPane(listaFallasObservadas);
-        scrollFallasObservadas.setPreferredSize(new Dimension(350, 120));
-        scrollFallasObservadas.setBorder(BorderFactory.createTitledBorder("Fallas Observadas"));
-
-        // Botón para eliminar tarea seleccionada
-        JButton btnEliminarTarea = new JButton("Eliminar Tarea Seleccionada");
-        btnEliminarTarea.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                eliminarTareaSeleccionada();
-            }
-        });
-        JButton btnVolver = new JButton("Volver");
-        btnVolver.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                ventanaOrde1.dispose();
-                ventanaPrinci(); 
-            }
-        });
         JButton btnAgreFalla = new JButton("Agregar falla");
         btnAgreFalla.addActionListener(new ActionListener() {
         public void actionPerformed(ActionEvent e) {
@@ -2293,48 +2414,77 @@ public class Programa2MantenimientoDeEquipos {
                 eliminarFallaObservada();
             }
         });
-        
-        // Primera fila de botones 
-        JPanel panelFila1 = new JPanel();
-        panelFila1.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
-        panelFila1.add(btnIniciar);
-        panelFila1.add(btnTerminar);
 
-        // Segunda fila de botones 
-        JPanel panelFila2 = new JPanel();
-        panelFila2.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
-        panelFila2.add(btnCancelar);
-        panelFila2.add(btnVolver);
+        modeloFallasObservadas = new DefaultListModel<>();
+        listaFallasObservadas = new JList<>(modeloFallasObservadas);
+        listaFallasObservadas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        scrollFallasObservadas = new JScrollPane(listaFallasObservadas);
+        scrollFallasObservadas.setPreferredSize(new Dimension(350, 120));
+        scrollFallasObservadas.setBorder(BorderFactory.createTitledBorder("Fallas Observadas"));
 
-        panelBotones.add(panelFila1);
-        panelBotones.add(Box.createVerticalStrut(10));
-        panelBotones.add(panelFila2);
+        JPanel filaFallas = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        filaFallas.add(btnAgreFalla);
+        filaFallas.add(btnEliminarFalla);
 
-        // Primero va la lista de tareas
+        JButton btnTerminar = new JButton("Terminar orden");
+        btnTerminar.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                terminarOrden(txtIdent, txtFase, txtFechaFin,txtHoras,
+                                txtCostoMano, txtCostoEqui,txtObserva); 
+            }
+        });
+        JButton btnModificar = new JButton("Modificar datos de orden");
+        btnModificar.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                modificarOrden(txtIdent, txtFase, txtFechaFin, txtHoras, txtCostoMano, txtCostoEqui, txtObserva);
+            }
+        });
+        JPanel filaTerminar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        filaTerminar.add(btnTerminar);
+        filaTerminar.add(btnModificar);
+
+        panelTerminar.add(filaFallas);
+        panelTerminar.add(Box.createVerticalStrut(10));
+        panelTerminar.add(scrollFallasObservadas);
+        panelTerminar.add(Box.createVerticalStrut(10));
+        panelTerminar.add(filaTerminar);
+
+        // --- Cancelar orden ---
+        JPanel panelCancelar = new JPanel();
+        panelCancelar.setLayout(new BoxLayout(panelCancelar, BoxLayout.Y_AXIS));
+        panelCancelar.setBorder(BorderFactory.createTitledBorder("Cancelar orden"));
+        panelCancelar.add(label12);
+        panelCancelar.add(Box.createVerticalStrut(5));
+        panelCancelar.add(txtMotivo);
+        panelCancelar.add(Box.createVerticalStrut(10));
+        JButton btnCancelar = new JButton("Cancelar orden");
+        btnCancelar.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                cancelarOrden(txtIdent, txtFase, txtMotivo); 
+            }
+        });
+        panelCancelar.add(btnCancelar);
+
+        JButton btnVolver = new JButton("Volver");
+        btnVolver.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                ventanaOrde1.dispose();
+                ventanaPrinci(); 
+            }
+        });
+
+        panelCentral.add(panelInicio);
         panelCentral.add(Box.createVerticalStrut(10));
-        panelCentral.add(scrollFallasObservadas); 
-
-        // Luego se agregan los 2 primeros botones
-        panelCentral.add(Box.createVerticalStrut(20));
-        panelCentral.add(panelBotones);
-
-        // Finalmente se agregan los botones relacionados con la lista.
-        JPanel panelFila3 = new JPanel();
-        panelFila3.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
-        panelFila3.add(btnAgreFalla);
-        panelFila3.add(btnEliminarFalla);
-     
-
+        panelCentral.add(panelTerminar);
         panelCentral.add(Box.createVerticalStrut(10));
-        panelCentral.add(panelFila3);
-        
-        //Se agrega el panel principal y se hace visible la ventana.
+        panelCentral.add(panelCancelar);
+        panelCentral.add(Box.createVerticalStrut(10));
+        panelCentral.add(btnVolver);
+
         JScrollPane scrollPane = new JScrollPane(panelCentral);
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-
-        // En lugar de agregar panelCentral directamente, agregar el scrollPane
-        ventanaOrde1.add(scrollPane);  // ← CAMBIAR ESTA LÍNEA
+        ventanaOrde1.add(scrollPane);
         ventanaOrde1.setVisible(true);
     }
     private void registrarFallaNueva(JTextField txtIdent, JTextField txtDescripcion){
